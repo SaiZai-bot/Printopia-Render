@@ -191,23 +191,44 @@
     }
 
     .gallery-card {
-        border: 1px solid #d8e1f1;
-        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        height: 100%; 
         background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
         overflow: hidden;
-        box-shadow: 0 8px 16px rgba(16, 34, 79, 0.06);
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-        min-height: 330px;
+        transition: all 0.2s ease;
     }
 
+    .gallery-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .gallery-card:hover .gallery-thumb {
+        transform: scale(1.05); /* Slight zoom effect on hover */
+    }
+
+    /* The Frame: Forces a uniform square area for all items */
+    .gallery-thumb-wrapper {
+        width: 100%;
+        aspect-ratio: 1 / 1; /* Keeps it square */
+        background-color: #f8fafc; /* Professional light neutral background */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    /* The Image: Proportional fitting */
     .gallery-thumb {
         width: 100%;
-        aspect-ratio: 4 / 3;
-        object-fit: cover;
-        display: block;
-        border-bottom: 1px solid #e4eaf5;
-        background: #f3f6fc;
+        height: 100%;
+        object-fit: contain; /* Shows the WHOLE image without cropping */
+        padding: 12px;       /* Prevents the design from touching the edges */
+        transition: transform 0.3s ease;
     }
 
     .gallery-thumb-file {
@@ -222,55 +243,76 @@
         font-weight: 800;
     }
 
+    .gallery-thumb, .gallery-thumb-file {
+        width: 100%;
+        aspect-ratio: 16 / 10; /* Better cinematic ratio */
+        object-fit: cover;
+        background: #f8fafc;
+        border-bottom: 1px solid #f0f3f9;
+    }
+
     .gallery-card-body {
-        padding: 10px 12px;
-        display: grid;
-        gap: 8px;
+        padding: 12px;
+        flex-grow: 1; /* Pushes the button to the bottom */
     }
 
     .gallery-card h4 {
-        margin: 0;
-        color: #1d2e59;
-        font-size: 0.96rem;
+        margin: 0 0 8px 0;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1a202c;
+        word-break: break-word;
     }
 
+    /* 4. Modern Badge/Pill Style */
     .gallery-meta {
         display: flex;
-        align-items: center;
-        gap: 6px;
+        gap: 4px;
         flex-wrap: wrap;
+        margin-top: auto; /* Aligns pills above the button */
     }
 
     .gallery-pill {
-        border: 1px solid #cfd8ea;
-        border-radius: 999px;
-        padding: 3px 8px;
-        color: #4b5d84;
-        font-size: 0.74rem;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        padding: 2px 6px;
+        color: #475569;
+        font-size: 0.65rem;
         font-weight: 700;
-        line-height: 1;
-        background: #f6f8fc;
+        text-transform: uppercase;
     }
 
+    /* Folders get a specific color */
+    .gallery-pill.folder-pill {
+        background: #fff7ed;
+        border-color: #ffedd5;
+        color: #9a3412;
+    }
+
+    /* Footer & Button */
     .gallery-card-footer {
         padding: 0 12px 12px;
     }
 
     .gallery-view-btn {
         width: 100%;
-        min-height: 38px;
-        border: 1px solid #7f1d1d;
-        border-radius: 10px;
-        background: linear-gradient(180deg, #8f1d1d 0%, #6f1414 100%);
+        height: 36px;
+        border: none;
+        border-radius: 8px;
+        background: #8f1d1d;
         color: #ffffff;
-        font-family: inherit;
-        font-size: 0.84rem;
+        font-size: 0.8rem;
         font-weight: 700;
         cursor: pointer;
-        display: block;
-        text-align: center;
-        text-decoration: none;
-        line-height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+    }
+
+    .gallery-view-btn:hover {
+        background: #6f1414;
     }
 
     .gallery-empty {
@@ -497,6 +539,62 @@
     .gallery-nav.disabled {
         opacity: 0.45;
         pointer-events: none;
+    }
+
+    /* --- List Mode Layout --- */
+
+    /* When list-mode is active, change the grid to a single column stack */
+    #galleryCardGrid.list-mode {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    #galleryCardGrid.list-mode .gallery-card {
+        flex-direction: row; /* Align thumbnail and text side-by-side */
+        height: 100px;       /* Fixed height for a clean list look */
+        align-items: center;
+    }
+
+    /* Fix the Thumbnail for List Mode */
+    #galleryCardGrid.list-mode .gallery-thumb-wrapper {
+        width: 100px;        /* Fixed width for the thumb */
+        height: 100px;
+        aspect-ratio: 1 / 1; 
+        flex-shrink: 0;      /* Prevent the image from squishing */
+        border-bottom: none;
+        border-right: 1px solid #edf2f7;
+    }
+
+    #galleryCardGrid.list-mode .gallery-thumb {
+        padding: 8px;        /* Slightly less padding for smaller thumbs */
+    }
+
+    /* Adjust Body for Horizontal Layout */
+    #galleryCardGrid.list-mode .gallery-card-body {
+        padding: 0 20px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between; /* Space between title and pills */
+        gap: 20px;
+    }
+
+    #galleryCardGrid.list-mode .gallery-card h4 {
+        margin: 0;
+        font-size: 1rem;
+        min-width: 200px;    /* Ensure title has room */
+    }
+
+    /* Hide or shrink footer button for List Mode */
+    #galleryCardGrid.list-mode .gallery-card-footer {
+        padding: 0 20px 0 0;
+        margin: 0;
+    }
+
+    #galleryCardGrid.list-mode .gallery-view-btn {
+        width: auto;         /* Button only as wide as its text */
+        padding: 8px 16px;
+        height: auto;
     }
 
     @media (max-width: 1180px) {

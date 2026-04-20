@@ -282,26 +282,28 @@
             const typeLabel = distinctTypes.join(', ') || 'FILE';
 
             const previewHtml = (coverFile && isImageFile(coverFile.format))
-                ? `<img class="gallery-thumb" src="${coverUrl}" alt="${safeFolder}" loading="lazy">`
-                : `<div class="gallery-thumb-file">${escapeHtml(typeLabel)} FILE</div>`;
+                    ? `<img class="gallery-thumb" src="${coverUrl}" alt="${safeFolder}" loading="lazy">`
+                    : `<div class="gallery-thumb-file"><span>${escapeHtml(typeLabel)}</span></div>`;
 
-            return `
-                <article class="gallery-card">
-                    ${previewHtml}
-                    <div class="gallery-card-body">
-                        <h4 title="${safeFolder}">${safeFolder}</h4>
-                        <div class="gallery-meta">
-                            <span class="gallery-pill">📁 Folder</span>
-                            <span class="gallery-pill">${imageCount} file${imageCount === 1 ? '' : 's'}</span>
-                            <span class="gallery-pill">${escapeHtml(typeLabel)}</span>
+                return `
+                    <article class="gallery-card">
+                        <div class="gallery-thumb-wrapper"> ${previewHtml}
                         </div>
-                    </div>
-                    <div class="gallery-card-footer" style="display: flex; gap: 8px;">
-                        <button type="button" class="gallery-view-btn gallery-open-folder-btn" data-folder="${safeFolder}" style="flex: 1;">Open Folder</button>
-                    </div>
-                </article>
-            `;
-        };
+                        <div class="gallery-card-body">
+                            <h4 title="${safeFolder}">${safeFolder}</h4>
+                            <div class="gallery-meta">
+                                <span class="gallery-pill">📁 Folder</span>
+                                <span class="gallery-pill">${imageCount} files</span>
+                            </div>
+                        </div>
+                        <div class="gallery-card-footer">
+                            <button type="button" class="gallery-view-btn gallery-open-folder-btn" data-folder="${safeFolder}">
+                                Open Folder
+                            </button>
+                        </div>
+                    </article>
+                `;
+            };
 
         const renderPagination = (totalItems) => {
             const totalPages = Math.max(1, Math.ceil(totalItems / state.perPage));
