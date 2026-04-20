@@ -225,47 +225,39 @@
         async function executeDelete() {
             if (!fileIdToDelete) return;
 
-            // 1. Visual Feedback: Disable buttons and show loading state
+            // 1. Visual Feedback
             const confirmBtn = document.getElementById('confirmDeleteBtn');
-            const cancelBtn = confirmBtn.previousElementSibling; // The Cancel button
+            const cancelBtn = confirmBtn.previousElementSibling;
             const originalText = confirmBtn.innerText;
             
             confirmBtn.disabled = true;
             confirmBtn.innerText = 'Deleting...';
             confirmBtn.style.opacity = '0.7';
             confirmBtn.style.cursor = 'not-allowed';
-            cancelBtn.style.display = 'none'; // Hide cancel to prevent double actions
-
-            const formData = new FormData();
-            formData.append(csrfTokenName, currentCsrfHash);
+            cancelBtn.style.display = 'none';
 
             try {
-                const response = await fetch(`<?= base_url('printopia/admin/gallery/delete'); ?>/${fileIdToDelete}`, {
-                    method: 'POST',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    body: formData
-                });
+                // 2. Direct Supabase Deletion
+                const { error } = await supabaseClient
+                    .from('gallery_designs')
+                    .delete()
+                    .eq('id', fileIdToDelete); // Matches 'id' column from your screenshot
 
-                const result = await response.json();
-                if (result.token) currentCsrfHash = result.token;
+                if (error) throw error;
 
-                if (result.status === 'success') {
-                    window.closeDeleteModal();
+                // 3. Success: Close modal and refresh UI
+                window.closeDeleteModal();
+                
+                // This must be the function that fetches FROM gallery_designs
+                if (typeof loadGalleryFiles === 'function') {
                     loadGalleryFiles(); 
-                } else {
-                    alert('Error: ' + (result.message || 'Unknown error'));
-                    // Reset UI if it fails
-                    confirmBtn.disabled = false;
-                    confirmBtn.innerText = originalText;
-                    confirmBtn.style.opacity = '1';
-                    confirmBtn.style.cursor = 'pointer';
-                    cancelBtn.style.display = 'block';
                 }
+
             } catch (error) {
                 console.error('Delete failed:', error);
-                alert('Connection error. Please try again.');
+                alert('Error: Could not delete from Supabase.');
                 
-                // Reset UI on network error
+                // Reset UI on failure
                 confirmBtn.disabled = false;
                 confirmBtn.innerText = originalText;
                 confirmBtn.style.opacity = '1';
@@ -403,20 +395,37 @@
 
         const loadGalleryFiles = async () => {
             try {
-                const response = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
-                const payload = await response.json();
-                state.allFiles = Array.isArray(payload.files) ? payload.files : [];
+                // Pointing specifically to your table: gallery_designs
+                const { data, error } = await supabaseClient
+                    .from('gallery_designs')
+                    .select('*')
+                    .order('created_at', { ascending: false });
 
-                const summary = payload.summary || {};
-                metricTotal.textContent = String(summary.totalImages || 0);
-                metricStorage.textContent = formatStorageMB(Number(summary.storageBytes || 0));
-                metricCategories.textContent = String(new Set(state.allFiles.map(f => getFolderFromFile(f))).size || 0);
-                metricMonth.textContent = String(summary.thisMonth || 0);
+                if (error) throw error;
 
+                // Populate our state with Supabase data
+                state.allFiles = data || [];
+
+                // Calculate Metrics for the top boxes
+                const totalBytes = state.allFiles.reduce((sum, file) => sum + (Number(file.bytes) || 0), 0);
+                const thisMonthCount = state.allFiles.filter(file => {
+                    const date = new Date(file.created_at);
+                    const now = new Date();
+                    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+                }).length;
+
+                if (metricTotal) metricTotal.textContent = state.allFiles.length;
+                if (metricStorage) metricStorage.textContent = (totalBytes / (1024 * 1024)).toFixed(2);
+                if (metricCategories) metricCategories.textContent = new Set(state.allFiles.map(f => getFolderFromFile(f))).size;
+                if (metricMonth) metricMonth.textContent = thisMonthCount;
+
+                // Re-run filters and rendering
                 fillFilterOptions();
                 applyFilters();
+
             } catch (error) {
-                grid.innerHTML = '<div class="gallery-empty">Unable to load files. Check connection.</div>';
+                console.error('Supabase Load Error:', error);
+                if (grid) grid.innerHTML = '<div class="gallery-empty">Error connecting to gallery_designs table.</div>';
             }
         };
 
