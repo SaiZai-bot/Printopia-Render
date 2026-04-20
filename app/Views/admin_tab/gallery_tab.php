@@ -542,59 +542,76 @@
     }
 
     /* --- List Mode Layout --- */
-
-    /* When list-mode is active, change the grid to a single column stack */
+    /* 1. Change the grid to a vertical stack of rows */
     #galleryCardGrid.list-mode {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 8px; /* Tighter gap for list view */
     }
 
+    /* 2. Redefine the card as a horizontal row */
     #galleryCardGrid.list-mode .gallery-card {
-        flex-direction: row; /* Align thumbnail and text side-by-side */
-        height: 100px;       /* Fixed height for a clean list look */
+        flex-direction: row;
+        height: 80px; /* Consistent row height */
         align-items: center;
+        padding-right: 15px;
+        border-radius: 8px;
     }
 
-    /* Fix the Thumbnail for List Mode */
+    /* 3. Shrink the thumbnail area */
     #galleryCardGrid.list-mode .gallery-thumb-wrapper {
-        width: 100px;        /* Fixed width for the thumb */
-        height: 100px;
-        aspect-ratio: 1 / 1; 
-        flex-shrink: 0;      /* Prevent the image from squishing */
+        width: 80px;  /* Match height for a square thumb */
+        height: 80px;
+        aspect-ratio: 1 / 1;
+        flex-shrink: 0;
         border-bottom: none;
         border-right: 1px solid #edf2f7;
     }
 
+    /* 4. Adjust the image inside the small thumb */
     #galleryCardGrid.list-mode .gallery-thumb {
-        padding: 8px;        /* Slightly less padding for smaller thumbs */
+        padding: 6px; /* Less padding since it's smaller */
     }
 
-    /* Adjust Body for Horizontal Layout */
+    /* 5. Align Body Content horizontally */
     #galleryCardGrid.list-mode .gallery-card-body {
-        padding: 0 20px;
-        flex-direction: row;
+        display: flex;
+        flex-direction: row; /* Horizontal layout */
         align-items: center;
-        justify-content: space-between; /* Space between title and pills */
-        gap: 20px;
+        justify-content: space-between;
+        padding: 0 20px;
+        flex: 1;
+        gap: 15px;
     }
 
+    /* 6. Typography adjustments */
     #galleryCardGrid.list-mode .gallery-card h4 {
         margin: 0;
-        font-size: 1rem;
-        min-width: 200px;    /* Ensure title has room */
+        font-size: 0.95rem;
+        flex: 2; /* Allows title to take more space */
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    /* Hide or shrink footer button for List Mode */
+    #galleryCardGrid.list-mode .gallery-meta {
+        flex: 1;
+        justify-content: flex-start;
+        margin: 0;
+    }
+
+    /* 7. Footer/Button adjustment */
     #galleryCardGrid.list-mode .gallery-card-footer {
-        padding: 0 20px 0 0;
+        padding: 0;
         margin: 0;
     }
 
     #galleryCardGrid.list-mode .gallery-view-btn {
-        width: auto;         /* Button only as wide as its text */
-        padding: 8px 16px;
-        height: auto;
+        width: auto;
+        padding: 6px 16px;
+        height: 34px;
+        font-size: 0.75rem;
+        white-space: nowrap;
     }
 
     @media (max-width: 1180px) {
