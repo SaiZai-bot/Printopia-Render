@@ -9,6 +9,8 @@ class Gallery extends BaseController
 {
     use ResponseTrait;
 
+    private array $galleryColumns = [];
+
     private function getCloudinaryConfig(): array
     {
         return [
@@ -80,6 +82,67 @@ class Gallery extends BaseController
         return $galleryDb->table('gallery_designs');
     }
 
+    private function getGalleryTableColumns(): array
+    {
+        if ($this->galleryColumns !== []) {
+            return $this->galleryColumns;
+        }
+
+        $builder = $this->getGalleryTableBuilder();
+        $db = $builder->db();
+        $fields = $db->getFieldNames('gallery_designs');
+
+        $this->galleryColumns = array_map(static fn ($field) => strtolower((string) $field), $fields);
+        return $this->galleryColumns;
+    }
+
+    private function resolveUploaderUserId(): ?int
+    {
+        $session = session();
+
+        $candidates = [
+            $session->get('user_id'),
+            $session->get('id'),
+            $session->get('uid'),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_numeric($candidate) && (int) $candidate > 0) {
+                return (int) $candidate;
+            }
+        }
+
+        $defaultDb = \Config\Database::connect();
+        if (!$defaultDb->tableExists('users_tbl')) {
+            return null;
+        }
+
+        $adminRow = $defaultDb->table('users_tbl')
+            ->select('user_id')
+            ->where('role_id', 1)
+            ->orderBy('user_id', 'ASC')
+            ->limit(1)
+            ->get()
+            ->getRowArray();
+
+        if (!empty($adminRow['user_id']) && is_numeric($adminRow['user_id'])) {
+            return (int) $adminRow['user_id'];
+        }
+
+        $anyUserRow = $defaultDb->table('users_tbl')
+            ->select('user_id')
+            ->orderBy('user_id', 'ASC')
+            ->limit(1)
+            ->get()
+            ->getRowArray();
+
+        if (!empty($anyUserRow['user_id']) && is_numeric($anyUserRow['user_id'])) {
+            return (int) $anyUserRow['user_id'];
+        }
+
+        return null;
+    }
+
     public function files() {
         try {
             $builder = $this->getGalleryTableBuilder();
@@ -125,25 +188,73 @@ class Gallery extends BaseController
             ]);
         }
 
-        $items = isset($json['image_url']) ? [$json] : $json;
-        $insertData = [];
-        foreach ($items as $item) {
-            $insertData[] = [
-                'filename'      => $item['filename'] ?? 'Untitled',
-                'image_url'     => $item['image_url'],
-                'public_id'     => $item['public_id'],
-                'format'        => $item['format'] ?? 'jpg',
-                'bytes'         => $item['bytes'] ?? 0,
-                'customer_name' => 'Admin Upload'
-            ];
-        }
-
         try {
             $builder = $this->getGalleryTableBuilder();
+            $columns = $this->getGalleryTableColumns();
         } catch (\Throwable $e) {
             return $this->response->setJSON([
                 'status' => 'error',
                 'message' => $e->getMessage(),
+                'token' => csrf_hash(),
+            ]);
+        }
+
+        $items = isset($json['image_url']) ? [$json] : $json;
+        $insertData = [];
+        $resolvedUserId = $this->resolveUploaderUserId();
+
+        foreach ($items as $item) {
+            if (empty($item['image_url']) || empty($item['public_id'])) {
+                continue;
+            }
+
+            $row = [];
+
+            if (in_array('filename', $columns, true)) {
+                $row['filename'] = $item['filename'] ?? 'Untitled';
+            }
+
+            if (in_array('image_url', $columns, true)) {
+                $row['image_url'] = $item['image_url'];
+            }
+
+            if (in_array('public_id', $columns, true)) {
+                $row['public_id'] = $item['public_id'];
+            }
+
+            if (in_array('format', $columns, true)) {
+                $row['format'] = $item['format'] ?? 'jpg';
+            }
+
+            if (in_array('bytes', $columns, true)) {
+                $row['bytes'] = $item['bytes'] ?? 0;
+            }
+
+            if (in_array('customer_name', $columns, true)) {
+                $row['customer_name'] = 'Admin Upload';
+            }
+
+            if (in_array('user_id', $columns, true) && !array_key_exists('user_id', $row)) {
+                if ($resolvedUserId === null) {
+                    return $this->response->setJSON([
+                        'status' => 'error',
+                        'message' => 'No valid uploader user found. Please create an admin account first.',
+                        'token' => csrf_hash(),
+                    ]);
+                }
+
+                $row['user_id'] = $resolvedUserId;
+            }
+
+            if ($row !== []) {
+                $insertData[] = $row;
+            }
+        }
+
+        if ($insertData === []) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'No valid upload items to save.',
                 'token' => csrf_hash(),
             ]);
         }
@@ -156,9 +267,12 @@ class Gallery extends BaseController
             ]);
         }
 
+        $dbError = $builder->db()->error();
+        $dbMessage = is_array($dbError) ? ($dbError['message'] ?? '') : '';
+
         return $this->response->setJSON([
-            'status' => 'error', 
-            'message' => 'Database insert failed',
+            'status' => 'error',
+            'message' => $dbMessage !== '' ? ('Database insert failed: ' . $dbMessage) : 'Database insert failed',
             'token'  => csrf_hash()
         ]);
     }

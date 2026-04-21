@@ -138,6 +138,8 @@ $routes->post('designs/delete/(:num)', 'Designs::delete/$1');
 $routes->get('/signup', 'Api\AuthController::showSignupForm');
 $routes->get('/login', 'Api\AuthController::showLoginform');
 $routes->get('/printopia/login', 'Api\AuthController::showLoginform');
+$routes->get('/logout', 'Api\AuthController::logout');
+$routes->get('/printopia/logout', 'Api\AuthController::logout');
 
 
 // API endpoints

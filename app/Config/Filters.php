@@ -2,6 +2,8 @@
 
 namespace Config;
 
+use App\Filters\AdminAuthFilter;
+use App\Filters\EmployeeAuthFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -34,6 +36,8 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
+        'adminAuth'     => AdminAuthFilter::class,
+        'employeeAuth'  => EmployeeAuthFilter::class,
     ];
 
     /**
@@ -76,6 +80,8 @@ class Filters extends BaseFilters
             // 'csrf',
             'csrf' => ['except' => [
                 'admin/gallery/save_to_db', 
+                'printopia/admin/gallery/save_to_db',
+                'Printopia/admin/gallery/save_to_db',
                 'admin/inventory/save',
                 'admin/inventory/delete/*',
                 'admin/account/save',
@@ -135,5 +141,29 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        'adminAuth' => [
+            'before' => [
+                'admin',
+                'admin/*',
+                'printopia/admin',
+                'printopia/admin/*',
+                'Printopia/admin',
+                'Printopia/admin/*',
+            ],
+        ],
+        'employeeAuth' => [
+            'before' => [
+                'employee',
+                'employee/*',
+                'printopia/employee',
+                'printopia/employee/*',
+                'Printopia/employee',
+                'Printopia/employee/*',
+                'trello-task/*',
+                'printopia/trello-task/*',
+                'Printopia/trello-task/*',
+            ],
+        ],
+    ];
 }

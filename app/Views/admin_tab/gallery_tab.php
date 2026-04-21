@@ -548,8 +548,8 @@
                 <div class="gallery-labeled-field">
                     <label for="galleryFolderConvention">Folder Rule</label>
                     <div class="gallery-field">🧭 <select id="galleryFolderConvention">
-                <option value="manual" selected>Manual Path</option>
-                <option value="client-month">Client + Month</option>
+                <option value="manual">Manual Path</option>
+                <option value="client-month" selected>Client + Month</option>
                 <option value="project-month">Project + Month</option>
                 <option value="batch-day">Batch + Day</option>
                     </select></div>

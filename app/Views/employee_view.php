@@ -633,10 +633,8 @@
                 </ul>
 
                 <div class="employee-picker">
-                    <label for="employeeFilter">Employee</label>
-                    <select id="employeeFilter" disabled>
-                        <option value="">Loading employees...</option>
-                    </select>
+                    <label>Employee</label>
+                    <div class="status-msg" id="employeeIdentityMsg"></div>
                     <div class="status-msg" id="employeeStatusMsg">Loading tasks from Trello...</div>
                 </div>
             </aside>
@@ -763,18 +761,16 @@
 
     <script>
         const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
-        const EMPLOYEE_LIST_URL = <?= json_encode(base_url('admin/account/list')); ?>;
+        const CURRENT_EMPLOYEE_NAME = <?= json_encode(trim((string) (session()->get('user_name') ?? ''))); ?>;
         const CHECKED_BY_STORAGE_KEY = 'checklistCheckedBy';
         const CONTROL_SETTINGS_KEY = 'printopiaControlSettingsV1';
         const EMPLOYEE_TASK_CACHE_KEY = 'printopiaEmployeeTaskCacheV1';
         const EMPLOYEE_TASK_CACHE_MAX_AGE_MS = 3 * 60 * 1000;
 
         const state = {
-            selectedEmployee: '',
+            selectedEmployee: CURRENT_EMPLOYEE_NAME || 'Employee',
             tasks: []
         };
-
-        let employeeAccounts = [];
 
         function normalizeEmployeeName(value) {
             return normalize(value).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -828,82 +824,8 @@
             return palette[hash % palette.length];
         }
 
-        function mapEmployeeAccount(account, index) {
-            const firstName = String(account?.first_name || '').trim();
-            const middleName = String(account?.middle_name || '').trim();
-            const lastName = String(account?.last_name || '').trim();
-            const fullName = [firstName, middleName, lastName].filter(Boolean).join(' ').trim();
-            const role = normalizeEmployeeRole(account?.employee_role, account?.employee_role_other);
-
-            return {
-                id: Number(account?.user_id) || index + 1,
-                name: fullName || `Employee ${index + 1}`,
-                role: role,
-                avatar: getEmployeeAvatar(role),
-                color: getEmployeeColor(fullName || role)
-            };
-        }
-
-        function renderEmployeeFilterOptions() {
-            const employeeFilter = document.getElementById('employeeFilter');
-            if (!employeeFilter) {
-                return;
-            }
-
-            if (!employeeAccounts.length) {
-                employeeFilter.innerHTML = '<option value="">No employees available</option>';
-                employeeFilter.disabled = true;
-                state.selectedEmployee = '';
-                return;
-            }
-
-            employeeFilter.disabled = false;
-            const fallbackSelection = state.selectedEmployee && employeeAccounts.some(function (employee) {
-                return employee.name === state.selectedEmployee;
-            }) ? state.selectedEmployee : employeeAccounts[0].name;
-
-            employeeFilter.innerHTML = employeeAccounts.map(function (employee) {
-                return `<option value="${esc(employee.name)}" data-employee-name="${esc(employee.name)}" data-employee-role="${esc(employee.role)}">${esc(employee.name)} (${esc(employee.role)})</option>`;
-            }).join('');
-
-            employeeFilter.value = fallbackSelection;
-            state.selectedEmployee = employeeFilter.value || fallbackSelection;
-        }
-
-        async function loadEmployees() {
-            try {
-                const response = await fetch(EMPLOYEE_LIST_URL, {
-                    headers: {
-                        Accept: 'application/json'
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-
-                const result = await response.json();
-                employeeAccounts = Array.isArray(result?.data)
-                    ? result.data.filter(function (user) {
-                        return Number(user?.role_id) === 2;
-                    }).map(mapEmployeeAccount)
-                    : [];
-            } catch (error) {
-                console.error('Failed to load employee accounts:', error);
-                employeeAccounts = [];
-            }
-
-            renderEmployeeFilterOptions();
-        }
-
         function getCurrentEmployeeName() {
-            const employeeFilter = document.getElementById('employeeFilter');
-            if (!employeeFilter) {
-                return normalizeEmployeeName(state.selectedEmployee);
-            }
-
-            const option = employeeFilter.options[employeeFilter.selectedIndex];
-            return normalizeEmployeeName(option?.dataset.employeeName || option?.textContent || state.selectedEmployee);
+            return normalizeEmployeeName(state.selectedEmployee);
         }
 
         function getCalendarAssignments() {
@@ -1084,13 +1006,7 @@
         }
 
         function getCurrentEmployeeDisplayName() {
-            const employeeFilter = document.getElementById('employeeFilter');
-            if (!employeeFilter) {
-                return state.selectedEmployee || 'Employee';
-            }
-            const option = employeeFilter.options[employeeFilter.selectedIndex];
-            const label = option ? String(option.textContent || '').split('(')[0].trim() : '';
-            return label || state.selectedEmployee || 'Employee';
+            return state.selectedEmployee || 'Employee';
         }
 
         async function trelloRequest(endpoint) {
@@ -1347,6 +1263,83 @@
                             <div class="task-name">${esc(task.cardName)}</div>
                         </div>
                         <span class="tag ${tag}">${esc(tagLabel)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function cleanChecklistNotificationLabel(itemName) {
+            const raw = String(itemName || '');
+            const parts = raw.split('→');
+            return (parts[0] || raw).trim();
+        }
+
+        function buildNotificationsFromTasks(tasks, employeeName) {
+            const selected = normalize(employeeName || state.selectedEmployee);
+            const notifications = [];
+
+            (tasks || []).forEach(function (task) {
+                const checklists = Array.isArray(task?.checklists) ? task.checklists : [];
+                const pendingItems = [];
+
+                checklists.forEach(function (checklist) {
+                    const items = Array.isArray(checklist?.checkItems) ? checklist.checkItems : [];
+
+                    items.forEach(function (item) {
+                        const assignees = parseChecklistAssignees(item?.name);
+                        if (!assignees.includes(selected)) {
+                            return;
+                        }
+
+                        if (item?.state === 'complete') {
+                            return;
+                        }
+
+                        pendingItems.push({
+                            checklistName: checklist?.name || 'Checklist',
+                            itemName: cleanChecklistNotificationLabel(item?.name || 'Checklist item pending')
+                        });
+                    });
+                });
+
+                if (!pendingItems.length) {
+                    return;
+                }
+
+                notifications.push({
+                    cardId: task.cardId,
+                    orderRef: task.orderRef,
+                    due: task.due,
+                    cardName: task.cardName,
+                    checklistName: pendingItems[0].checklistName,
+                    itemName: pendingItems[0].itemName,
+                    pendingCount: pendingItems.length,
+                });
+            });
+
+            return notifications;
+        }
+
+        function renderNotificationItems(notifications) {
+            const container = document.getElementById('notificationList');
+            if (!container) {
+                return;
+            }
+
+            if (!notifications.length) {
+                container.innerHTML = '<div class="panel-empty">No notifications right now.</div>';
+                return;
+            }
+
+            container.innerHTML = notifications.map(function (notification) {
+                return `
+                    <button type="button" class="task-item task-button" data-card-id="${esc(notification.cardId)}" title="Open task details">
+                        <div>
+                            <div class="task-meta">${esc(notification.orderRef)} · ${esc(formatDate(notification.due))}</div>
+                            <div class="task-name">${esc(notification.itemName)}</div>
+                            <div class="task-meta">From: ${esc(notification.cardName)} · ${esc(notification.checklistName)}${notification.pendingCount > 1 ? ` · +${notification.pendingCount - 1} more` : ''}</div>
+                        </div>
+                        <span class="tag pending">Pending</span>
                     </button>
                 `;
             }).join('');
@@ -1646,6 +1639,7 @@
             const doneTasks = state.tasks.filter(function (task) {
                 return taskCompletionTag(task, state.selectedEmployee) === 'done';
             });
+            const notifications = buildNotificationsFromTasks(state.tasks, state.selectedEmployee);
 
             const checklistStats = state.tasks.reduce(function (accumulator, task) {
                 const stats = getAssignedChecklistStats(task, state.selectedEmployee);
@@ -1657,13 +1651,13 @@
 
             document.getElementById('taskCount').textContent = String(checklistStats.pending);
             document.getElementById('completedTaskCount').textContent = String(checklistStats.completed);
-            document.getElementById('notificationCount').textContent = String(checklistStats.pending);
+            document.getElementById('notificationCount').textContent = String(notifications.length);
             document.getElementById('pendingTaskHeading').textContent = 'Pending Task (' + activeTasks.length + ')';
             document.getElementById('completedTaskHeading').textContent = 'Completed Task (' + doneTasks.length + ')';
             renderTaskItems('pendingTaskList', activeTasks.slice(0, 6));
             renderTaskItems('doneTaskList', doneTasks.slice(0, 6));
             renderTaskItems('allTaskList', state.tasks);
-            renderTaskItems('notificationList', activeTasks.slice(0, 10));
+            renderNotificationItems(notifications.slice(0, 20));
         }
 
         let employeeTasksLoadInFlight = false;
@@ -1905,19 +1899,6 @@
             }
         }
 
-        function setupEmployeeFilter() {
-            const employeeFilter = document.getElementById('employeeFilter');
-            if (!employeeFilter) {
-                return;
-            }
-
-            employeeFilter.addEventListener('change', async function () {
-                state.selectedEmployee = employeeFilter.value;
-                applyEmployeeTabControls();
-                await loadEmployeeTasks();
-            });
-        }
-
         let employeeRefreshTimer = null;
 
         function applyEmployeeRefreshControls() {
@@ -1937,10 +1918,18 @@
         }
 
         document.addEventListener('DOMContentLoaded', async function () {
+            const identityMessage = document.getElementById('employeeIdentityMsg');
+            if (identityMessage) {
+                identityMessage.innerHTML = '<strong>' + esc(state.selectedEmployee) + '</strong>';
+            }
+
+            const profileName = document.querySelector('.profile h4');
+            if (profileName) {
+                profileName.textContent = state.selectedEmployee;
+            }
+
             setupTabs();
-            await loadEmployees();
             applyEmployeeTabControls();
-            setupEmployeeFilter();
             setupTaskDetailsOpen();
             void loadEmployeeTasks();
             applyEmployeeRefreshControls();
