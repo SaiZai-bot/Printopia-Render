@@ -204,51 +204,15 @@ class Gallery extends BaseController
         $resolvedUserId = $this->resolveUploaderUserId();
 
         foreach ($items as $item) {
-            if (empty($item['image_url']) || empty($item['public_id'])) {
-                continue;
-            }
-
-            $row = [];
-
-            if (in_array('filename', $columns, true)) {
-                $row['filename'] = $item['filename'] ?? 'Untitled';
-            }
-
-            if (in_array('image_url', $columns, true)) {
-                $row['image_url'] = $item['image_url'];
-            }
-
-            if (in_array('public_id', $columns, true)) {
-                $row['public_id'] = $item['public_id'];
-            }
-
-            if (in_array('format', $columns, true)) {
-                $row['format'] = $item['format'] ?? 'jpg';
-            }
-
-            if (in_array('bytes', $columns, true)) {
-                $row['bytes'] = $item['bytes'] ?? 0;
-            }
-
-            if (in_array('customer_name', $columns, true)) {
-                $row['customer_name'] = 'Admin Upload';
-            }
-
-            if (in_array('user_id', $columns, true) && !array_key_exists('user_id', $row)) {
-                if ($resolvedUserId === null) {
-                    return $this->response->setJSON([
-                        'status' => 'error',
-                        'message' => 'No valid uploader user found. Please create an admin account first.',
-                        'token' => csrf_hash(),
-                    ]);
-                }
-
-                $row['user_id'] = $resolvedUserId;
-            }
-
-            if ($row !== []) {
-                $insertData[] = $row;
-            }
+            $insertData[] = [
+                'user_id'       => 24, // Use the actual ID for the Admin/User
+                'filename'      => $item['filename'] ?? 'Untitled',
+                'image_url'     => $item['image_url'],
+                'public_id'     => $item['public_id'],
+                'format'        => $item['format'] ?? 'jpg',
+                'bytes'         => $item['bytes'] ?? 0,
+                'customer_name' => 'Admin Upload'
+            ];
         }
 
         if ($insertData === []) {
