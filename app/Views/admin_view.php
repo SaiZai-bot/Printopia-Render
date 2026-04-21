@@ -425,7 +425,7 @@
                         </article>
                         <article class="stat">
                             <h5>Inventory</h5>
-                            <strong>0</strong>
+                            <strong><?= isset($totalInventory) ? $totalInventory : '0'; ?></strong>
                         </article>
                         <article class="stat">
                             <h5>Calendar</h5>
