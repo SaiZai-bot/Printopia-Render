@@ -13,6 +13,12 @@
         const listEl = document.querySelector('#accountList');
         const searchInput = document.querySelector('#accountSearchInput');
         const roleFilter = document.querySelector('#accountRoleFilter');
+        const paginationWrap = document.querySelector('#accountPagination');
+        const paginationSummary = document.querySelector('#accountPaginationSummary');
+        const paginationPageInfo = document.querySelector('#accountPaginationPageInfo');
+        const paginationPrev = document.querySelector('#accountPaginationPrev');
+        const paginationNext = document.querySelector('#accountPaginationNext');
+        const paginationPageSize = document.querySelector('#accountPaginationPageSize');
         const addBtn = document.querySelector('#accountAddBtn');
         const createModal = document.querySelector('#accountCreateModal');
         const viewModal = document.querySelector('#accountViewModal');
@@ -52,11 +58,78 @@
         let editAccountId = null;
         let modalMode = 'create';
         let accounts = [];
+        let accountPage = 1;
+        let accountPageSize = 8;
+
+        const ensureRootPositioned = () => {
+            const computedPosition = window.getComputedStyle(root).position;
+            if (computedPosition === 'static') {
+                root.style.position = 'relative';
+            }
+        };
+
+        const createLoadingOverlay = (labelText) => {
+            ensureRootPositioned();
+
+            const overlay = document.createElement('div');
+            overlay.style.position = 'absolute';
+            overlay.style.inset = '0';
+            overlay.style.display = 'none';
+            overlay.style.alignItems = 'center';
+            overlay.style.justifyContent = 'center';
+            overlay.style.background = 'rgba(248, 251, 255, 0.86)';
+            overlay.style.backdropFilter = 'blur(1px)';
+            overlay.style.zIndex = '6';
+
+            const card = document.createElement('div');
+            card.style.display = 'inline-flex';
+            card.style.alignItems = 'center';
+            card.style.gap = '10px';
+            card.style.padding = '10px 14px';
+            card.style.border = '1px solid #d7e1f0';
+            card.style.borderRadius = '10px';
+            card.style.background = '#ffffff';
+            card.style.boxShadow = '0 8px 18px rgba(16, 34, 79, 0.12)';
+
+            const spinner = document.createElement('span');
+            spinner.style.width = '16px';
+            spinner.style.height = '16px';
+            spinner.style.border = '2px solid #c7d5ec';
+            spinner.style.borderTopColor = '#2f66c9';
+            spinner.style.borderRadius = '50%';
+            spinner.animate(
+                [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
+                { duration: 900, iterations: Infinity }
+            );
+
+            const text = document.createElement('span');
+            text.style.color = '#2f466e';
+            text.style.fontSize = '0.86rem';
+            text.style.fontWeight = '700';
+            text.textContent = labelText;
+
+            card.appendChild(spinner);
+            card.appendChild(text);
+            overlay.appendChild(card);
+            root.appendChild(overlay);
+
+            return {
+                setLoading: (isLoading, nextText) => {
+                    if (nextText) {
+                        text.textContent = nextText;
+                    }
+                    overlay.style.display = isLoading ? 'flex' : 'none';
+                }
+            };
+        };
+
+        const accountLoading = createLoadingOverlay('Loading accounts...');
 
         /**
          * Load accounts from Supabase API
          */
         const loadAccounts = async () => {
+            accountLoading.setLoading(true, 'Loading accounts...');
             try {
                 const response = await fetch(API_LIST);
                 if (!response.ok) {
@@ -64,11 +137,7 @@
                 }
                 const result = await response.json();
                 
-                console.log('API Response:', result);
-                
                 if (result.success && Array.isArray(result.data)) {
-                    console.log('Raw accounts from API:', result.data);
-                    
                     // Map database fields to UI model
                     accounts = result.data.map(user => {
                         // Convert numeric role_id to string role name
@@ -96,18 +165,16 @@
                             lastEntered: user.last_entered || user.date_updated || '',
                         };
                     });
-                    
-                    console.log('Mapped accounts to display:', accounts);
-                    console.log('Role filter value:', roleFilter.value);
+
+                    accountPage = 1;
                     render();
                 } else {
-                    console.error('Invalid response:', result);
                     showErrorMessage('Failed to load accounts: Invalid response format');
                 }
             } catch (error) {
-                console.error('Account load error:', error);
-                log_message('error', `Account load error: ${error.message}`);
                 showErrorMessage(`Failed to load accounts: ${error.message}`);
+            } finally {
+                accountLoading.setLoading(false);
             }
         };
 
@@ -302,32 +369,63 @@
             const query = (searchInput.value || '').trim().toLowerCase();
             const selectedRole = roleFilter.value;
 
-            console.log('Rendering with:', { 
-                query, 
-                selectedRole, 
-                totalAccounts: accounts.length,
-                accounts: accounts
-            });
-
             const filtered = accounts.filter((account) => {
                 const matchesQuery = !query ||
                     account.name.toLowerCase().includes(query) ||
                     account.email.toLowerCase().includes(query);
                 const matchesRole = selectedRole === 'all' || account.role === selectedRole;
-                
-                console.log(`Account ${account.name}: matchesQuery=${matchesQuery}, matchesRole=${matchesRole}, role=${account.role}, selectedRole=${selectedRole}`);
-                
+
                 return matchesQuery && matchesRole;
             });
 
-            console.log('Filtered accounts:', filtered);
+            const totalRows = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalRows / accountPageSize));
+            if (accountPage > totalPages) {
+                accountPage = totalPages;
+            }
+            if (accountPage < 1) {
+                accountPage = 1;
+            }
+
+            const startIndex = (accountPage - 1) * accountPageSize;
+            const pagedAccounts = filtered.slice(startIndex, startIndex + accountPageSize);
+
+            if (paginationWrap) {
+                paginationWrap.style.display = totalRows ? 'flex' : 'none';
+            }
+
+            if (paginationSummary) {
+                if (!totalRows) {
+                    paginationSummary.textContent = 'Showing 0-0 of 0 accounts';
+                } else {
+                    const from = startIndex + 1;
+                    const to = Math.min(startIndex + pagedAccounts.length, totalRows);
+                    paginationSummary.textContent = `Showing ${from}-${to} of ${totalRows} accounts`;
+                }
+            }
+
+            if (paginationPageInfo) {
+                paginationPageInfo.textContent = `Page ${accountPage} of ${totalPages}`;
+            }
+
+            if (paginationPrev) {
+                paginationPrev.disabled = accountPage <= 1;
+            }
+
+            if (paginationNext) {
+                paginationNext.disabled = accountPage >= totalPages;
+            }
+
+            if (paginationPageSize && paginationPageSize.value !== String(accountPageSize)) {
+                paginationPageSize.value = String(accountPageSize);
+            }
 
             if (!filtered.length) {
                 listEl.innerHTML = '<div class="account-empty">No account matched your filters.</div>';
                 return;
             }
 
-            listEl.innerHTML = filtered.map((account) => `
+            listEl.innerHTML = pagedAccounts.map((account) => `
                 <article class="account-item" data-id="${account.id}" data-open-account="${account.id}" tabindex="0" role="button" aria-label="View or edit ${escapeHtml(account.name)}">
                     <div>
                         <strong>${escapeHtml(account.name)}</strong>
@@ -342,6 +440,11 @@
         };
 
         addBtn.addEventListener('click', () => {
+            setModalContext('create');
+            setModalOpen(true);
+
+            // Defer form reset work to the next frame so modal paint is immediate.
+            requestAnimationFrame(() => {
             createForm?.reset();
             if (createRoleInput) {
                 createRoleInput.value = 'user';
@@ -352,9 +455,8 @@
             if (employeeRoleOtherInput) {
                 employeeRoleOtherInput.value = '';
             }
-            setModalContext('create');
             updateEmployeeRoleVisibility();
-            setModalOpen(true);
+            });
         });
 
         createRoleInput?.addEventListener('change', updateEmployeeRoleVisibility);
@@ -510,11 +612,6 @@
                 return;
             }
 
-            console.log('Viewing account:', account);
-            console.log('Account role:', account.role);
-            console.log('Employee role:', account.employeeRole);
-            console.log('Is employee?', account.role === 'employee');
-
             if (viewNameEl) viewNameEl.textContent = account.name || '-';
             if (viewEmailEl) viewEmailEl.textContent = account.email || '-';
             if (viewPhoneEl) viewPhoneEl.textContent = account.phone || '-';
@@ -523,7 +620,6 @@
             // Show employee role only if account is employee
             if (viewEmployeeRoleRow) {
                 if (account.role === 'employee' && account.employeeRole) {
-                    console.log('Showing employee role row');
                     viewEmployeeRoleRow.style.display = '';
                     if (viewEmployeeRoleEl) {
                         viewEmployeeRoleEl.textContent = formatEmployeeRoleForDisplay(account.employeeRole);
@@ -535,7 +631,6 @@
                         }
                     }
                 } else {
-                    console.log('Hiding employee role row - role is', account.role, 'employeeRole is', account.employeeRole);
                     viewEmployeeRoleRow.style.display = 'none';
                 }
             }
@@ -582,8 +677,34 @@
             }
         });
 
-        searchInput.addEventListener('input', render);
-        roleFilter.addEventListener('change', render);
+            searchInput.addEventListener('input', () => {
+                accountPage = 1;
+                render();
+            });
+            roleFilter.addEventListener('change', () => {
+                accountPage = 1;
+                render();
+            });
+
+            paginationPrev?.addEventListener('click', () => {
+                if (accountPage <= 1) {
+                    return;
+                }
+                accountPage -= 1;
+                render();
+            });
+
+            paginationNext?.addEventListener('click', () => {
+                accountPage += 1;
+                render();
+            });
+
+            paginationPageSize?.addEventListener('change', () => {
+                const parsed = Number.parseInt(paginationPageSize.value, 10);
+                accountPageSize = Number.isFinite(parsed) && parsed > 0 ? parsed : 8;
+                accountPage = 1;
+                render();
+            });
 
         // Add delete button to modal actions
         const modalActions = document.querySelector('.account-modal-actions');
@@ -598,7 +719,24 @@
             deleteAccount(editAccountId);
         });
 
-        // Initial load
-        loadAccounts();
+        let accountDataInitialized = false;
+        const initializeAccountData = () => {
+            if (accountDataInitialized) {
+                return;
+            }
+            accountDataInitialized = true;
+            loadAccounts();
+        };
+
+        const accountSection = document.getElementById('account-management');
+        if (accountSection && accountSection.classList.contains('active')) {
+            initializeAccountData();
+        }
+
+        document.addEventListener('printopia:section-opened', (event) => {
+            if (event?.detail?.sectionId === 'account-management') {
+                initializeAccountData();
+            }
+        });
     });
 </script>

@@ -9,6 +9,7 @@
         const openEndpointBase = '<?= base_url('printopia/admin/gallery/open'); ?>';
         let currentCsrfHash = '<?= csrf_hash() ?>';
         const csrfTokenName = '<?= csrf_token() ?>';
+        const csrfCookieName = '<?= config('Security')->cookieName ?>';
 
         // UI Selectors
         const searchInput = document.querySelector('#gallerySearchInput');
@@ -58,6 +59,17 @@
             .replace(/\\/g, '/')
             .replace(/^\/+|\/+$/g, '')
             .replace(/\s+/g, '_');
+
+        const getCookieValue = (cookieName) => {
+            const encodedName = `${encodeURIComponent(cookieName)}=`;
+            const parts = document.cookie ? document.cookie.split('; ') : [];
+            for (const part of parts) {
+                if (part.startsWith(encodedName)) {
+                    return decodeURIComponent(part.substring(encodedName.length));
+                }
+            }
+            return '';
+        };
 
         const getMonthKey = () => {
             const now = new Date();
@@ -490,9 +502,16 @@
             const desiredFolder = normalizeFolderValue(uploadFolderInput?.value) || state.uploadFolder;
             state.uploadFolder = desiredFolder || '';
 
-            if (!state.uploadFolder) {
-                alert('Please enter a Target Folder before uploading.');
+            const isManualMode = (folderConventionSelect?.value || 'client-month') === 'manual';
+
+            if (!state.uploadFolder && isManualMode) {
+                alert('Please enter a Target Folder when using Manual Path.');
                 uploadFolderInput?.focus();
+                return;
+            }
+
+            if (!state.uploadFolder) {
+                alert('Unable to determine upload folder. Please try again.');
                 return;
             }
 
@@ -516,24 +535,36 @@
                 });
             }
             if (!error && result && result.event === "close" && uploadQueue.length > 0) {
+                const csrfFromCookie = getCookieValue(csrfCookieName);
+                const csrfToSend = csrfFromCookie || currentCsrfHash;
+
                 fetch(saveEndpoint, {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': currentCsrfHash
+                        'X-CSRF-TOKEN': csrfToSend
                     },
                     body: JSON.stringify(uploadQueue)
                 })
-                .then(res => res.json())
-                .then((data) => {
+                .then(async (res) => {
+                    const data = await res.json();
                     if (data.token) currentCsrfHash = data.token;
+
+                    if (!res.ok || data.status !== 'success') {
+                        const message = data.message || `Failed to save upload (HTTP ${res.status}).`;
+                        throw new Error(message);
+                    }
+
                     uploadQueue = [];
                     state.autoBatchKey = '';
                     refreshUploadFolderUI();
-                    loadGalleryFiles(); 
+                    loadGalleryFiles();
                 })
-                .catch(err => console.error('Save failed:', err));
+                .catch((err) => {
+                    console.error('Save failed:', err);
+                    alert(`Upload completed but gallery save failed: ${err.message}`);
+                });
             }
             });
 
@@ -615,7 +646,25 @@
             }
         });
 
-        refreshUploadFolderUI();
-        loadGalleryFiles();
+        let galleryDataInitialized = false;
+        const initializeGalleryData = () => {
+            if (galleryDataInitialized) {
+                return;
+            }
+            galleryDataInitialized = true;
+            refreshUploadFolderUI();
+            loadGalleryFiles();
+        };
+
+        const gallerySection = document.getElementById('gallery-management');
+        if (gallerySection && gallerySection.classList.contains('active')) {
+            initializeGalleryData();
+        }
+
+        document.addEventListener('printopia:section-opened', (event) => {
+            if (event?.detail?.sectionId === 'gallery-management') {
+                initializeGalleryData();
+            }
+        });
     });
 </script>

@@ -13,8 +13,9 @@ class Account extends BaseController
 
     // Map role names to role IDs
     protected $roleMap = [
-        'user' => 1,
+        'user' => 3,
         'employee' => 2,
+        'admin' => 1,
     ];
 
     public function __construct()

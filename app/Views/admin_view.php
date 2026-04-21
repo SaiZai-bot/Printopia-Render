@@ -425,7 +425,7 @@
                         </article>
                         <article class="stat">
                             <h5>Inventory</h5>
-                            <strong>0</strong>
+                            <strong><?= isset($totalInventory) ? $totalInventory : '0'; ?></strong>
                         </article>
                         <article class="stat">
                             <h5>Calendar</h5>
@@ -759,6 +759,7 @@
             const sidebarHideBtn = document.querySelector('#sidebar-hide-btn');
             const sidebarShowBtn = document.querySelector('#sidebar-show-btn');
             const sidebarStateKey = 'adminSidebarHidden';
+            const activeSectionKey = 'adminActiveSection';
             const controlSettingsKey = 'printopiaControlSettingsV1';
             let dashboardSummaryReceived = false;
 
@@ -922,7 +923,23 @@
                 });
             };
 
-            const openSection = (sectionId, activeLink) => {
+            const validSectionIds = new Set(Array.from(sections).map((section) => section.id));
+
+            const getInitialSectionId = () => {
+                const hashSection = decodeURIComponent((window.location.hash || '').replace(/^#/, '').trim());
+                if (hashSection && validSectionIds.has(hashSection)) {
+                    return hashSection;
+                }
+
+                const storedSection = String(localStorage.getItem(activeSectionKey) || '').trim();
+                if (storedSection && validSectionIds.has(storedSection)) {
+                    return storedSection;
+                }
+
+                return '';
+            };
+
+            const openSection = (sectionId, activeLink, options = {}) => {
                 sections.forEach(section => {
                     section.classList.toggle('active', section.id === sectionId);
                 });
@@ -940,6 +957,18 @@
                     calendarFrame.src = calendarFrame.dataset.src;
                     emitHciInteraction('embed_view_opened', { section: 'calendar-management' });
                 }
+
+                if (options.persist !== false) {
+                    localStorage.setItem(activeSectionKey, sectionId);
+                }
+
+                if (window.location.hash !== `#${sectionId}`) {
+                    history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${sectionId}`);
+                }
+
+                document.dispatchEvent(new CustomEvent('printopia:section-opened', {
+                    detail: { sectionId }
+                }));
             };
 
             if (taskFrame) {
@@ -978,26 +1007,10 @@
                 }
             }, 4500);
 
-            // Preload task iframe in the background so dashboard metrics can sync immediately.
-            if (taskFrame && taskFrame.src === 'about:blank' && taskFrame.dataset.src) {
-                taskFrame.src = taskFrame.dataset.src;
-                emitHciInteraction('embed_preload_started', { section: 'task-management' });
-            }
-
             // Guaranteed preload source for dashboard summary, independent from visible task tab iframe.
             if (taskSummaryLoader && taskSummaryLoader.src === 'about:blank' && taskSummaryLoader.dataset.src) {
                 taskSummaryLoader.src = taskSummaryLoader.dataset.src;
                 emitHciInteraction('summary_loader_started', { section: 'task-management' });
-            }
-
-            // Preload calendar iframe almost immediately to reduce first-open delay.
-            if (calendarFrame && calendarFrame.src === 'about:blank' && calendarFrame.dataset.src) {
-                setTimeout(() => {
-                    if (calendarFrame.src === 'about:blank') {
-                        calendarFrame.src = calendarFrame.dataset.src;
-                        emitHciInteraction('embed_preload_started', { section: 'calendar-management', delayMs: 100 });
-                    }
-                }, 100);
             }
 
             links.forEach(link => {
@@ -1024,6 +1037,14 @@
 
             applySidebarState(localStorage.getItem(sidebarStateKey) === '1');
             applyControlSettings();
+
+            const initialSectionId = getInitialSectionId();
+            if (initialSectionId) {
+                const initialLink = document.querySelector(`.menu a[data-section="${initialSectionId}"]`);
+                if (initialLink && initialLink.parentElement.style.display !== 'none') {
+                    openSection(initialSectionId, initialLink);
+                }
+            }
         });
     </script>
 </body>

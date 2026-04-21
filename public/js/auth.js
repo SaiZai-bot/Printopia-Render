@@ -37,7 +37,7 @@ if(loginForm){
             if(res.status === "success"){
                 alert("Login successful! Welcome " + res.user.first_name);
                 console.log("JWT Token:", res.token);
-                window.location.href = "/printopia/dashboard";
+                window.location.href = res.redirect || "/printopia/dashboard";
                 // Optionally store JWT: sessionStorage.setItem('token', res.token);
             } else {
                 alert("Error: " + (res.message || "Login failed"));
