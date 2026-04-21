@@ -629,6 +629,8 @@
         .gallery-grid { grid-template-columns: 1fr; }
         .gallery-metrics { grid-template-columns: 1fr; }
     }
+
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 </style>
 
 <article class="content-section" id="gallery-management">
@@ -701,12 +703,16 @@
     </div>
 </div>
 
-<div id="deleteModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+<div id="deleteModal" style="display:none; position:fixed; z-index:100000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
     <div style="background:white; padding:24px; border-radius:14px; width:90%; max-width:400px; text-align:center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-        <div style="font-size:40px; margin-bottom:10px;">⚠️</div>
-        <h3 style="color:#1b2f61; margin-bottom:12px;">Delete Design?</h3>
-        <p style="color:#5f6d8c; font-size:0.9rem; margin-bottom:24px;">This will permanently remove the design from your gallery. This action cannot be undone.</p>
-        <div style="display:flex; gap:12px;">
+        <div id="modalIcon" style="font-size:40px; margin-bottom:10px;">⚠️</div>
+        
+        <div id="deleteLoader" style="display:none; margin: 10px auto; border: 4px solid #f3f3f3; border-top: 4px solid #dc3545; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite;"></div>
+        
+        <h3 id="deleteModalTitle" style="color:#1b2f61; margin-bottom:12px;">Delete Design?</h3>
+        <p id="deleteModalDesc" style="color:#5f6d8c; font-size:0.9rem; margin-bottom:24px;">This will permanently remove the design from your gallery.</p>
+        
+        <div id="modalActions" style="display:flex; gap:12px;">
             <button onclick="closeDeleteModal()" style="flex:1; padding:10px; border:1px solid #d1daeb; border-radius:8px; background:white; cursor:pointer; font-weight:700;">Cancel</button>
             <button id="confirmDeleteBtn" style="flex:1; padding:10px; border:none; border-radius:8px; background:#dc3545; color:white; cursor:pointer; font-weight:700;">Delete</button>
         </div>
