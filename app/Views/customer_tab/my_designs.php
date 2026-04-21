@@ -1,12 +1,18 @@
 <style>
     .design-card {
-        position: relative; /* Necessary for absolute positioning of delete button */
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        background: white; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;
-        animation: fadeIn 0.3s ease-out;
+        position: relative;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        transition: transform 0.2s;
     }
-    .design-card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-color: #1a2b5f; }
-    
+
+    .design-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
     /* Delete Button Styling */
     .delete-btn {
         position: absolute;
@@ -47,8 +53,20 @@
         padding: 10px; /* Breathing room */
     }
     
-    .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); z-index: 9999; place-items: center; }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .loading-overlay {
+        display: none; 
+        position: fixed; 
+        top: 0; left: 0; 
+        width: 100%; height: 100%; 
+        background: rgba(255,255,255,0.8); 
+        z-index: 9999; 
+        place-items: center;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
     @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -86,8 +104,7 @@
         <?php if (!empty($designs)): ?>
             <?php foreach ($designs as $design): ?>
                 <div class="design-card">
-                    <button class="delete-btn" onclick="deleteDesign(<?= $design['id'] ?>)" title="Delete Design">×</button>
-                    
+                    <button class="delete-btn" onclick="openDeleteModal(<?= $design['id'] ?>)" title="Delete Design">×</button>                    
                     <div class="image-container">
                         <img src="<?= $design['image_url'] ?>" alt="Design" loading="lazy">
                     </div>
@@ -108,6 +125,19 @@
             <p style="grid-column: 1/-1; text-align: center; color: #94a3b8; padding: 40px;">No designs found. Start by uploading one!</p>
         <?php endif; ?>
     </div>
+
+    <div id="deleteModal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); place-items: center;">
+        <div style="background-color: white; padding: 25px; border-radius: 12px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.2);">
+            <h3 style="margin-top: 0; color: #1e293b;">Delete Design?</h3>
+            <p style="color: #64748b; margin-bottom: 25px;">This action cannot be undone. The file will be removed from both the gallery and the cloud.</p>
+            
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button onclick="closeDeleteModal()" style="padding: 10px 20px; border-radius: 6px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">Cancel</button>
+                <button id="confirmDeleteBtn" style="padding: 10px 20px; border-radius: 6px; border: none; background: #ef4444; color: white; cursor: pointer; font-weight: 600;">Delete Now</button>
+            </div>
+        </div>
+    </div>
+
 </article>
 
 <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
@@ -167,13 +197,31 @@
         }
     }
 
-    async function deleteDesign(id) {
-        if (!confirm("Are you sure you want to delete this design?")) return;
+    let designIdToDelete = null; // Variable to store the ID temporarily
+
+    // 1. Function called by your delete icon/button
+    function openDeleteModal(id) {
+        designIdToDelete = id;
+        document.getElementById('deleteModal').style.display = 'grid';
+    }
+
+    // 2. Function to hide the modal
+    function closeDeleteModal() {
+        document.getElementById('deleteModal').style.display = 'none';
+        designIdToDelete = null;
+    }
+
+    // 3. The actual execution logic
+    document.getElementById('confirmDeleteBtn').onclick = async function() {
+        if (!designIdToDelete) return;
+
+        const id = designIdToDelete;
+        closeDeleteModal(); // Close modal immediately to show loading overlay
 
         const formData = new FormData();
         formData.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
 
-        loadingText.innerText = "Deleting design...";
+        loadingText.innerText = "Processing deletion...";
         overlay.style.display = 'grid';
 
         try {
@@ -195,5 +243,5 @@
             alert("Network error.");
             overlay.style.display = 'none';
         }
-    }
+    };
 </script>
