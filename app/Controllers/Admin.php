@@ -1,10 +1,17 @@
 <?php
 namespace App\Controllers;
 
+use App\Models\inventory_model;
+
 class Admin extends BaseController {
     public function index() {
+        // Fetch total inventory items count
+        $inventoryModel = new inventory_model();
+        $totalInventoryItems = $inventoryModel->countAllResults();
+
         $data = array(
-            'title' => 'Printopia - Admin Dashboard'
+            'title' => 'Printopia - Admin Dashboard',
+            'totalInventory' => $totalInventoryItems
         );
 
         return view('admin_view', $data);

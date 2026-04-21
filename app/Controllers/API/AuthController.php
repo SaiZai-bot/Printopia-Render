@@ -2,6 +2,7 @@
 namespace App\Controllers\Api;
 
 use App\Models\User_model;
+use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\RESTful\ResourceController;
 use Firebase\JWT\JWT;
 
@@ -18,7 +19,11 @@ class AuthController extends ResourceController
 
     public function register()
     {
-        $data = $this->request->getJSON(true) ?? $this->request->getPost();
+        $request = $this->request;
+        $data = [];
+        if ($request instanceof IncomingRequest) {
+            $data = $request->getJSON(true) ?? $request->getPost();
+        }
 
             if (
                 empty($data['first_name']) ||
@@ -78,7 +83,11 @@ class AuthController extends ResourceController
 
     public function login()
     {
-        $data = $this->request->getJSON(true) ?? $this->request->getPost();
+        $request = $this->request;
+        $data = [];
+        if ($request instanceof IncomingRequest) {
+            $data = $request->getJSON(true) ?? $request->getPost();
+        }
 
         if (!isset($data['email']) || !isset($data['password'])) {
             return $this->fail("Email and password required");
@@ -100,16 +109,32 @@ class AuthController extends ResourceController
 
         $jwt = JWT::encode($payload, $this->key, 'HS256');
 
-        // Default redirect
-        $redirectUrl = '/printopia/dashboard'; 
+        $roleKey = $this->resolveRoleKey($user);
+        $normalizedRoleId = $this->roleKeyToId($roleKey);
 
-        // Role-based redirect
-        if (isset($user['role_id'])) {
-            if ($user['role_id'] == 1) {
-                $redirectUrl = '/admin';
-            } else if ($user['role_id'] == 2) {
-                $redirectUrl = '/employee';
-            }
+        $fullName = trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? ''));
+        if ($fullName === '') {
+            $fullName = (string) ($user['email'] ?? 'User');
+        }
+
+        $session = session();
+        $session->regenerate();
+        $session->set([
+            'is_logged_in' => true,
+            'user_id' => $user['user_id'],
+            'user_name' => $fullName,
+            'email' => $user['email'],
+            'role_id' => $normalizedRoleId,
+            'role_key' => $roleKey,
+        ]);
+
+        // Default redirect
+        $redirectUrl = base_url('dashboard');
+
+        if ($roleKey === 'admin') {
+            $redirectUrl = base_url('admin');
+        } elseif ($roleKey === 'employee') {
+            $redirectUrl = base_url('employee');
         }
 
         return $this->respond([
@@ -121,9 +146,62 @@ class AuthController extends ResourceController
                 'email' => $user['email'],
                 'first_name' => $user['first_name'],
                 'last_name' => $user['last_name'],
-                'role_id' => $user['role_id'] ?? NULL
+                'role_id' => $normalizedRoleId,
+                'role' => $roleKey,
+                'raw_role_id' => $user['role_id'] ?? null,
             ]
         ]);
+    }
+
+    private function resolveRoleKey(array $user): string
+    {
+        $rawRole = $user['role_id'] ?? $user['role'] ?? $user['account_type'] ?? null;
+
+        if (is_numeric($rawRole)) {
+            $roleId = (int) $rawRole;
+            if ($roleId === 1) {
+                return 'admin';
+            }
+
+            if ($roleId === 2) {
+                return 'employee';
+            }
+
+            return 'customer';
+        }
+
+        $roleText = strtolower(trim((string) $rawRole));
+
+        if (in_array($roleText, ['admin', 'administrator', 'superadmin', 'super admin'], true)) {
+            return 'admin';
+        }
+
+        if (in_array($roleText, ['employee', 'staff', 'worker'], true)) {
+            return 'employee';
+        }
+
+        return 'customer';
+    }
+
+    private function roleKeyToId(string $roleKey): int
+    {
+        if ($roleKey === 'admin') {
+            return 1;
+        }
+
+        if ($roleKey === 'employee') {
+            return 2;
+        }
+
+        return 3;
+    }
+
+    public function logout()
+    {
+        $session = session();
+        $session->destroy();
+
+        return redirect()->to('/login');
     }
 
         public function showLoginform()

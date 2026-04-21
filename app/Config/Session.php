@@ -3,7 +3,6 @@
 namespace Config;
 
 use CodeIgniter\Config\BaseConfig;
-use CodeIgniter\Session\Handlers\ArrayHandler;
 use CodeIgniter\Session\Handlers\BaseHandler;
 use CodeIgniter\Session\Handlers\FileHandler;
 
@@ -22,8 +21,8 @@ class Session extends BaseConfig
      *
      * @var class-string<BaseHandler>
      */
-    // Keep session data in memory only to avoid writable/session growth.
-    public string $driver = ArrayHandler::class;
+    // Use file sessions so login state persists across requests.
+    public string $driver = FileHandler::class;
 
     /**
      * --------------------------------------------------------------------------
@@ -59,7 +58,7 @@ class Session extends BaseConfig
      *
      * IMPORTANT: You are REQUIRED to set a valid save path!
      */
-    public string $savePath = '';
+    public string $savePath = WRITEPATH . 'session';
 
     /**
      * --------------------------------------------------------------------------
@@ -91,7 +90,7 @@ class Session extends BaseConfig
      * when auto-regenerating the session ID. When set to FALSE, the data
      * will be later deleted by the garbage collector.
      */
-    public bool $regenerateDestroy = false;
+    public bool $regenerateDestroy = true;
 
     /**
      * --------------------------------------------------------------------------
