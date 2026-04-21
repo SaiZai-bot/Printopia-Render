@@ -128,10 +128,14 @@ $routes->get('users/delete/(:num)', 'Users::delete/$1');
 $routes->group('customer', function($routes) {
     $routes->get('/', 'Customer::index'); // This makes /customer work
     $routes->get('dashboard', 'Customer::index'); // This makes /customer/dashboard work
+    $routes->get('my-designs', 'Designs::index');
 });
-$routes->get('customer/my-designs', 'Designs::index');
-$routes->post('designs/upload', 'Designs::upload');
-$routes->post('designs/delete/(:num)', 'Designs::delete/$1');
+
+// Logic routes for the Designs controller
+$routes->group('designs', function($routes) {
+    $routes->post('save-info', 'Designs::save_info');
+    $routes->post('delete/(:num)', 'Designs::delete/$1');
+});
 
 // SIGNUP, LOGIN, LOGOUT
 // Web pages
