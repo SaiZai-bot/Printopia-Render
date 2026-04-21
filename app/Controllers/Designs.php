@@ -3,27 +3,20 @@
 namespace App\Controllers;
 
 use CodeIgniter\Controller;
-use Cloudinary\Configuration\Configuration;
-use Cloudinary\Api\Upload\UploadApi;
 
 class Designs extends Controller
 {
-    public function __construct() {
-        Configuration::instance([
-            'cloud' => [
-                'cloud_name' => 'dik33xzef', 
-                'api_key'    => '561229386672246', 
-                'api_secret' => 'hkjnNoLn0PwITfBszyy6nTGQoYs'
-            ],
-            'url' => ['secure' => true]
-        ]);
-    }
+    /**
+     * Note: We removed the Cloudinary Configuration and Construct
+     * because the JavaScript Widget handles the connection now. 
+     * This prevents the Composer "stream" errors.
+     */
 
     public function index()
     {
         $db = \Config\Database::connect();
         
-        // Ensure this session key matches your login logic (e.g., 'user_name' or 'name')
+        // Ensure this session key matches your login logic
         $userName = session()->get('user_name') ?? 'Guest';
 
         $data['designs'] = $db->table('gallery_designs')
@@ -32,42 +25,36 @@ class Designs extends Controller
                               ->get()
                               ->getResultArray();
 
-        // Path matches: app/Views/customer_tab/my_designs.php
         return view('customer_tab/my_designs', $data);
     }
 
-    public function upload()
+    /**
+     * Saves information received from the Cloudinary JS Widget
+     */
+    public function save_info()
     {
-        $file = $this->request->getFile('design_file');
+        $db = \Config\Database::connect();
+        
+        // We try to get the ID, but we don't block the code if it's missing
+        $userId = session()->get('user_id'); 
 
-        if ($file && $file->isValid() && !$file->hasMoved()) {
-            try {
-                $upload = new UploadApi();
-                $result = $upload->upload($file->getRealPath(), [
-                    'folder' => 'customer_uploads'
-                ]);
+        $dbData = [
+            'user_id'       => $userId ?: null, // If no ID, set as NULL in DB
+            'filename'      => $this->request->getPost('filename'),
+            'image_url'     => $this->request->getPost('image_url'),
+            'public_id'     => $this->request->getPost('public_id'),
+            'format'        => $this->request->getPost('format'),
+            // If not logged in, we label them as 'Guest'
+            'customer_name' => session()->get('user_name') ?? 'Guest', 
+            'bytes'         => (int)$this->request->getPost('bytes'),
+            'created_at'    => date('Y-m-d H:i:s')
+        ];
 
-                $dbData = [
-                    'filename'      => $file->getName(),
-                    'image_url'     => $result['secure_url'],
-                    'public_id'     => $result['public_id'],
-                    'format'        => $result['format'],
-                    'customer_name' => session()->get('user_name') ?? 'Guest', 
-                    'bytes'         => $result['bytes'],
-                    'created_at'    => date('Y-m-d H:i:s')
-                ];
-
-                $db = \Config\Database::connect();
-                // Ensure table is 'gallery_designs' and column is 'customer_name'
-                $db->table('gallery_designs')->insert($dbData);
-
-                return $this->response->setJSON(['status' => 'success']);
-
-            } catch (\Exception $e) {
-                return $this->response->setJSON(['status' => 'error', 'message' => $e->getMessage()]);
-            }
+        if ($db->table('gallery_designs')->insert($dbData)) {
+            return $this->response->setJSON(['status' => 'success']);
         }
-        return $this->response->setJSON(['status' => 'error', 'message' => 'Invalid file.']);
+        
+        return $this->response->setJSON(['status' => 'error', 'message' => 'Database rejected the guest upload.']);
     }
 
     public function delete($id)
@@ -83,8 +70,7 @@ class Designs extends Controller
                     ->getRowArray();
 
         if ($design) {
-            // Option: You could also delete from Cloudinary here using $design['public_id']
-            // but for now, we'll just remove the database record
+            // We delete the record from Supabase
             $db->table('gallery_designs')->where('id', $id)->delete();
             return $this->response->setJSON(['status' => 'success']);
         }
