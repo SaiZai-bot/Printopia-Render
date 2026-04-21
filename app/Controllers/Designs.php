@@ -62,7 +62,7 @@ class Designs extends Controller
         $db = \Config\Database::connect();
         $userName = session()->get('user_name') ?? 'Guest';
 
-        // Security: Only allow users to delete their own designs
+        // 1. Find the design first so we can get the 'public_id'
         $design = $db->table('gallery_designs')
                     ->where('id', $id)
                     ->where('customer_name', $userName)
@@ -70,11 +70,45 @@ class Designs extends Controller
                     ->getRowArray();
 
         if ($design) {
-            // We delete the record from Supabase
+            $publicId = $design['public_id'];
+
+            // 2. Delete from Cloudinary (using a helper or the SDK)
+            // Note: For this to work without the broken SDK, we use a simple API call
+            $this->deleteFromCloudinary($publicId);
+
+            // 3. Delete from Supabase
             $db->table('gallery_designs')->where('id', $id)->delete();
+            
             return $this->response->setJSON(['status' => 'success']);
         }
 
-        return $this->response->setJSON(['status' => 'error', 'message' => 'Design not found or unauthorized.']);
+        return $this->response->setJSON(['status' => 'error', 'message' => 'Design not found.']);
+    }
+
+    /**
+     * Helper function to handle Cloudinary deletion via API
+     */
+    private function deleteFromCloudinary($publicId) {
+        $cloudName = 'dik33xzef';
+        $apiKey    = '561229386672246';
+        $apiSecret = 'hkjnNoLn0PwITfBszyy6nTGQoYs';
+        $timestamp = time();
+
+        // Cloudinary requires a signature for deletions
+        $signature = sha1("public_id=$publicId&timestamp=$timestamp$apiSecret");
+
+        $url = "https://api.cloudinary.com/v1_1/$cloudName/image/destroy";
+
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_POST, 1);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, [
+            'public_id' => $publicId,
+            'timestamp' => $timestamp,
+            'api_key'   => $apiKey,
+            'signature' => $signature
+        ]);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_exec($ch);
+        curl_close($ch);
     }
 }
