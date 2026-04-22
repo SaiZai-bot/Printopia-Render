@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Custom Order - Printopia</title>
+    <title>Custom Prints - Printopia</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -427,7 +427,8 @@
     </style>
 </head>
 <body>
-    <?= view('include/nav_view', ['activePage' => '']); ?>
+    <?= view('include/head_view', ['title' => $title]); ?>
+    <?= view('include/nav_view', ['activePage' => 'products']); ?>
 
     <!-- Main Content -->
     <div class="main-content" id="main-content">
