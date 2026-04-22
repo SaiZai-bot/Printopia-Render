@@ -64,8 +64,8 @@ $routes->group('printopia/admin/gallery', function($routes) {
     $routes->get('files', 'Gallery::files');
     $routes->get('open/(:num)', 'Gallery::open/$1');
     $routes->post('save_to_db', 'Gallery::save_to_db');
-    // Change this to post
-    $routes->post('delete/(:num)', 'Gallery::delete/$1'); 
+    $routes->post('delete/(:num)', 'Gallery::delete/$1');
+    $routes->post('delete_folder', 'Gallery::delete_folder');
 });
 
 $routes->group('printopia/admin/inventory', function($routes) {

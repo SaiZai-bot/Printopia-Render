@@ -191,19 +191,26 @@
     }
 
     .gallery-card {
-        border: 1px solid #d8e1f1;
-        border-radius: 12px;
-        background: #ffffff;
+        border: 1px solid #e3e8f7;
+        border-radius: 18px;
+        background: #fff;
         overflow: hidden;
-        box-shadow: 0 8px 16px rgba(16, 34, 79, 0.06);
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-        min-height: 330px;
+        box-shadow: 0 4px 18px rgba(16, 34, 79, 0.10);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        max-width: 100%;
+        transition: box-shadow 0.18s, transform 0.18s;
+    }
+    .gallery-card:hover {
+        box-shadow: 0 8px 32px rgba(16, 34, 79, 0.18);
+        transform: translateY(-2px) scale(1.012);
     }
 
     .gallery-thumb {
         width: 100%;
-        aspect-ratio: 4 / 3;
+        height: 120px;
         object-fit: cover;
         display: block;
         border-bottom: 1px solid #e4eaf5;
@@ -212,65 +219,102 @@
 
     .gallery-thumb-file {
         width: 100%;
-        aspect-ratio: 4 / 3;
-        display: grid;
-        place-items: center;
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         border-bottom: 1px solid #e4eaf5;
         background: linear-gradient(180deg, #eef2f9 0%, #e2e9f6 100%);
         color: #546b98;
         font-size: 1rem;
         font-weight: 800;
+        text-align: center;
     }
 
     .gallery-card-body {
-        padding: 10px 12px;
-        display: grid;
+        padding: 14px 16px 8px 16px;
+        display: flex;
+        flex-direction: column;
         gap: 8px;
+        background: #f8faff;
     }
 
     .gallery-card h4 {
-        margin: 0;
+        margin: 0 0 2px 0;
         color: #1d2e59;
-        font-size: 0.96rem;
+        font-size: 1.08rem;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .gallery-meta {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         flex-wrap: wrap;
+        margin-bottom: 2px;
     }
 
     .gallery-pill {
-        border: 1px solid #cfd8ea;
+        border: 1px solid #e0e6f3;
         border-radius: 999px;
-        padding: 3px 8px;
-        color: #4b5d84;
-        font-size: 0.74rem;
+        padding: 3px 10px 3px 8px;
+        color: #3b4a6b;
+        font-size: 0.78rem;
         font-weight: 700;
         line-height: 1;
-        background: #f6f8fc;
+        background: #f3f6fd;
+        display: flex;
+        align-items: center;
+        gap: 3px;
     }
 
     .gallery-card-footer {
-        padding: 0 12px 12px;
+        display: flex;
+        gap: 0;
+        padding: 0 0 0 0;
+        width: 100%;
+        background: #f3f6fd;
+        border-top: 1px solid #e3e8f7;
     }
 
     .gallery-view-btn {
-        width: 100%;
+        width: 50%;
         min-height: 38px;
-        border: 1px solid #7f1d1d;
-        border-radius: 10px;
+        border: none;
+        border-radius: 0;
         background: linear-gradient(180deg, #8f1d1d 0%, #6f1414 100%);
-        color: #ffffff;
+        color: #fff;
         font-family: inherit;
-        font-size: 0.84rem;
+        font-size: 0.93rem;
         font-weight: 700;
         cursor: pointer;
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         text-align: center;
         text-decoration: none;
         line-height: 38px;
+        transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+        gap: 7px;
+        border-right: 1px solid #e3e8f7;
+    }
+    .gallery-view-btn:last-child {
+        border-right: none;
+        border-top-right-radius: 0 0 18px 0;
+        border-bottom-right-radius: 0 0 18px 0;
+        background: #dc3545;
+    }
+    .gallery-view-btn:first-child {
+        border-top-left-radius: 0 0 0 18px;
+        border-bottom-left-radius: 0 0 0 18px;
+    }
+    .gallery-view-btn:hover {
+        filter: brightness(1.08);
+        box-shadow: 0 2px 8px rgba(220,53,69,0.08);
     }
 
     .gallery-empty {

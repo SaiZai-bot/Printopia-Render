@@ -9,6 +9,85 @@ class Gallery extends BaseController
 {
     use ResponseTrait;
 
+    public function delete_folder()
+    {
+        $folder = service('request')->getPost('folder');
+        if (!$folder) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'No folder specified',
+                'token' => csrf_hash()
+            ]);
+        }
+
+        try {
+            $builder = $this->getGalleryTableBuilder();
+        } catch (\Throwable $e) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+                'token' => csrf_hash(),
+            ]);
+        }
+
+        // Get all files in the folder
+        $files = $builder->like('public_id', $folder . '/', 'after')->get()->getResult();
+        $cfg = $this->getCloudinaryConfig();
+        $cloudName = $cfg['cloudName'];
+        $apiKey = $cfg['apiKey'];
+        $apiSecret = $cfg['apiSecret'];
+        $timestamp = time();
+        $errors = [];
+
+        foreach ($files as $file) {
+            if (!empty($file->public_id)) {
+                $params = [
+                    'public_id' => $file->public_id,
+                    'timestamp' => $timestamp,
+                ];
+                ksort($params);
+                $sign_string = "";
+                foreach ($params as $key => $value) {
+                    $sign_string .= "$key=$value&";
+                }
+                $sign_string = rtrim($sign_string, "&") . $apiSecret;
+                $signature = sha1($sign_string);
+                $url = "https://api.cloudinary.com/v1_1/{$cloudName}/image/destroy";
+                $ch = curl_init($url);
+                curl_setopt($ch, CURLOPT_POST, 1);
+                curl_setopt($ch, CURLOPT_POSTFIELDS, [
+                    'public_id' => $file->public_id,
+                    'timestamp' => $timestamp,
+                    'api_key'   => $apiKey,
+                    'signature' => $signature
+                ]);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                $response = json_decode(curl_exec($ch), true);
+                curl_close($ch);
+                if (empty($response['result']) || $response['result'] !== 'ok') {
+                    $errors[] = $file->public_id;
+                }
+            }
+        }
+
+        // Delete from database
+        $builder->like('public_id', $folder . '/', 'after')->delete();
+
+        if (count($errors) === 0) {
+            return $this->response->setJSON([
+                'status' => 'success',
+                'token' => csrf_hash()
+            ]);
+        } else {
+            return $this->response->setJSON([
+                'status' => 'partial',
+                'message' => 'Some files could not be deleted from Cloudinary',
+                'errors' => $errors,
+                'token' => csrf_hash()
+            ]);
+        }
+    }
+
     private array $galleryColumns = [];
 
     private function getCloudinaryConfig(): array
@@ -270,10 +349,13 @@ class Gallery extends BaseController
         $dbError = $builder->db()->error();
         $dbMessage = is_array($dbError) ? ($dbError['message'] ?? '') : '';
 
+        // Return the full error for debugging
         return $this->response->setJSON([
             'status' => 'error',
-            'message' => $dbMessage !== '' ? ('Database insert failed: ' . $dbMessage) : 'Database insert failed',
-            'token'  => csrf_hash()
+            'message' => 'Database insert failed: ' . $dbMessage,
+            'token'  => csrf_hash(),
+            'debug_insert_data' => $insertData,
+            'debug_columns' => $columns,
         ]);
     }
 

@@ -175,6 +175,7 @@
                 return;
             }
 
+
             previewBody.innerHTML = `
                 <div class="gallery-folder-grid">
                     ${filesInFolder.map((file) => {
@@ -199,14 +200,27 @@
                                         <span class="gallery-pill">${escapeHtml(ext)}</span>
                                     </div>
                                 </div>
-                                <div class="gallery-folder-open">
-                                    <a href="${escapeHtml(openHref)}" target="_blank" rel="noopener noreferrer">Open File</a>
+                                <div class="gallery-folder-open" style="display:flex; gap:8px;">
+                                    <a href="${escapeHtml(openHref)}" target="_blank" rel="noopener noreferrer" class="gallery-view-btn" style="background:#fff; color:#1a588f; border:1px solid #c4d0ea; flex:1;">Open File</a>
+                                    <button type="button" class="gallery-view-btn gallery-delete-file-btn" data-file-id="${file.id}" style="background:#dc3545; border:none; color:#fff; flex:1;">Delete</button>
                                 </div>
                             </article>
                         `;
                     }).join('')}
                 </div>
             `;
+
+            // Add event listeners for file delete buttons
+            setTimeout(() => {
+                previewBody.querySelectorAll('.gallery-delete-file-btn').forEach(btn => {
+                    btn.onclick = (e) => {
+                        const fileId = btn.getAttribute('data-file-id');
+                        if (!fileId) return;
+                        showLoadingOverlay();
+                        window.deleteImage(fileId, true); // true = from modal
+                    };
+                });
+            }, 10);
 
             previewModal.style.display = 'flex';
         };
@@ -223,10 +237,11 @@
         };
 
         // --- EXPOSED GLOBAL FUNCTIONS (For HTML onclick events) ---
-        window.deleteImage = (id) => {
+
+        window.deleteImage = (id, fromModal = false) => {
             fileIdToDelete = id;
             document.getElementById('deleteModal').style.display = 'flex';
-            document.getElementById('confirmDeleteBtn').onclick = executeDelete;
+            document.getElementById('confirmDeleteBtn').onclick = () => executeDelete(fromModal);
         };
 
         window.closeDeleteModal = () => {
@@ -234,19 +249,42 @@
             fileIdToDelete = null;
         };
 
-        async function executeDelete() {
+
+        function showLoadingOverlay() {
+            let overlay = document.getElementById('galleryLoadingOverlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'galleryLoadingOverlay';
+                overlay.style.position = 'fixed';
+                overlay.style.top = 0;
+                overlay.style.left = 0;
+                overlay.style.width = '100vw';
+                overlay.style.height = '100vh';
+                overlay.style.background = 'rgba(255,255,255,0.55)';
+                overlay.style.zIndex = 99999;
+                overlay.innerHTML = '<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2rem;color:#8f1d1d;"><span class="spinner-border"></span> Deleting...</div>';
+                document.body.appendChild(overlay);
+            } else {
+                overlay.style.display = 'block';
+            }
+        }
+        function hideLoadingOverlay() {
+            const overlay = document.getElementById('galleryLoadingOverlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+
+        async function executeDelete(fromModal = false) {
             if (!fileIdToDelete) return;
 
-            // 1. Visual Feedback: Disable buttons and show loading state
+            showLoadingOverlay();
             const confirmBtn = document.getElementById('confirmDeleteBtn');
-            const cancelBtn = confirmBtn.previousElementSibling; // The Cancel button
+            const cancelBtn = confirmBtn.previousElementSibling;
             const originalText = confirmBtn.innerText;
-            
             confirmBtn.disabled = true;
             confirmBtn.innerText = 'Deleting...';
             confirmBtn.style.opacity = '0.7';
             confirmBtn.style.cursor = 'not-allowed';
-            cancelBtn.style.display = 'none'; // Hide cancel to prevent double actions
+            cancelBtn.style.display = 'none';
 
             const formData = new FormData();
             formData.append(csrfTokenName, currentCsrfHash);
@@ -257,16 +295,34 @@
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     body: formData
                 });
-
                 const result = await response.json();
                 if (result.token) currentCsrfHash = result.token;
-
                 if (result.status === 'success') {
                     window.closeDeleteModal();
-                    loadGalleryFiles(); 
+                    if (fromModal) {
+                        // Refresh modal view only
+                        setTimeout(() => {
+                            // Find the folder currently open in the modal
+                            const folderTitle = document.getElementById('galleryPreviewTitle')?.textContent || '';
+                            const folderMatch = folderTitle.match(/Folder: (.+?) \(/);
+                            const folderName = folderMatch ? folderMatch[1] : null;
+                            if (folderName) {
+                                // Reload all files and re-open modal
+                                loadGalleryFiles().then(() => {
+                                    // Find the latest state and re-render modal
+                                    const allFiles = state.allFiles || [];
+                                    const filesInFolder = allFiles.filter((file) => getFolderFromFile(file) === folderName);
+                                    openFolderModal(folderName, filesInFolder.length ? filesInFolder[0].id : null);
+                                });
+                            } else {
+                                loadGalleryFiles();
+                            }
+                        }, 200);
+                    } else {
+                        loadGalleryFiles();
+                    }
                 } else {
                     alert('Error: ' + (result.message || 'Unknown error'));
-                    // Reset UI if it fails
                     confirmBtn.disabled = false;
                     confirmBtn.innerText = originalText;
                     confirmBtn.style.opacity = '1';
@@ -274,10 +330,64 @@
                     cancelBtn.style.display = 'block';
                 }
             } catch (error) {
-                console.error('Delete failed:', error);
                 alert('Connection error. Please try again.');
-                
-                // Reset UI on network error
+                confirmBtn.disabled = false;
+                confirmBtn.innerText = originalText;
+                confirmBtn.style.opacity = '1';
+                confirmBtn.style.cursor = 'pointer';
+                cancelBtn.style.display = 'block';
+            } finally {
+                hideLoadingOverlay();
+            }
+        }
+
+        // Main grid now renders by folder, not by individual file.
+        // --- FOLDER DELETE ---
+        window.deleteFolder = (folderName) => {
+            fileIdToDelete = null;
+            window.folderToDelete = folderName;
+            document.getElementById('deleteModal').style.display = 'flex';
+            document.getElementById('confirmDeleteBtn').onclick = executeDeleteFolder;
+        };
+
+        async function executeDeleteFolder() {
+            if (!window.folderToDelete) return;
+
+            const confirmBtn = document.getElementById('confirmDeleteBtn');
+            const cancelBtn = confirmBtn.previousElementSibling;
+            const originalText = confirmBtn.innerText;
+
+            confirmBtn.disabled = true;
+            confirmBtn.innerText = 'Deleting...';
+            confirmBtn.style.opacity = '0.7';
+            confirmBtn.style.cursor = 'not-allowed';
+            cancelBtn.style.display = 'none';
+
+            const formData = new FormData();
+            formData.append(csrfTokenName, currentCsrfHash);
+            formData.append('folder', window.folderToDelete);
+
+            try {
+                const response = await fetch(`<?= base_url('printopia/admin/gallery/delete_folder'); ?>`, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData
+                });
+                const result = await response.json();
+                if (result.token) currentCsrfHash = result.token;
+                if (result.status === 'success') {
+                    window.closeDeleteModal();
+                    loadGalleryFiles();
+                } else {
+                    alert('Error: ' + (result.message || 'Unknown error'));
+                    confirmBtn.disabled = false;
+                    confirmBtn.innerText = originalText;
+                    confirmBtn.style.opacity = '1';
+                    confirmBtn.style.cursor = 'pointer';
+                    cancelBtn.style.display = 'block';
+                }
+            } catch (error) {
+                alert('Connection error. Please try again.');
                 confirmBtn.disabled = false;
                 confirmBtn.innerText = originalText;
                 confirmBtn.style.opacity = '1';
@@ -286,7 +396,6 @@
             }
         }
 
-        // Main grid now renders by folder, not by individual file.
         const buildFolderCard = (folderName, files) => {
             const sortedFiles = [...files].sort((a, b) => {
                 const aTime = new Date(a.created_at || 0).getTime();
@@ -318,6 +427,7 @@
                     </div>
                     <div class="gallery-card-footer" style="display: flex; gap: 8px;">
                         <button type="button" class="gallery-view-btn gallery-open-folder-btn" data-folder="${safeFolder}" style="flex: 1;">Open Folder</button>
+                        <button type="button" class="gallery-view-btn gallery-delete-folder-btn" data-folder="${safeFolder}" style="flex: 1; background: #dc3545; border-color: #dc3545;">Delete Folder</button>
                     </div>
                 </article>
             `;
@@ -545,17 +655,21 @@
             }
 
             const openBtn = target.closest('.gallery-open-folder-btn');
-            if (!openBtn) {
+            if (openBtn) {
+                const folderName = openBtn.getAttribute('data-folder');
+                if (!folderName) return;
+                const firstFile = state.allFiles.find((file) => getFolderFromFile(file) === folderName);
+                openFolderModal(folderName, firstFile?.id || null);
                 return;
             }
 
-            const folderName = openBtn.getAttribute('data-folder');
-            if (!folderName) {
+            const deleteBtn = target.closest('.gallery-delete-folder-btn');
+            if (deleteBtn) {
+                const folderName = deleteBtn.getAttribute('data-folder');
+                if (!folderName) return;
+                window.deleteFolder(folderName);
                 return;
             }
-
-            const firstFile = state.allFiles.find((file) => getFolderFromFile(file) === folderName);
-            openFolderModal(folderName, firstFile?.id || null);
         });
 
         previewCloseBtn?.addEventListener('click', closePreviewModal);
