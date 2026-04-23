@@ -20,5 +20,6 @@ export default defineConfig({
     // 3. Set a standard build folder
     outDir: 'dist', 
     emptyOutDir: true,
+    manifests: true,
   }
 })

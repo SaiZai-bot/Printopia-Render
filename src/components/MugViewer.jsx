@@ -24,7 +24,6 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   })
   const bodyColorMaterialsRef = useRef(new Set())
   const mugLoadedRef = useRef(false)
-  const [showCoffee, setShowCoffee] = useState(true)
   const [modelLoaded, setModelLoaded] = useState(false)
 
   const forEachMaterial = (materialOrArray, callback) => {
@@ -52,11 +51,17 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   }
 
   const configureTextureForPart = (texture, partName) => {
-    texture.flipY = false
-    texture.wrapS = THREE.ClampToEdgeWrapping
+    texture.needsUpdate = true
+    texture.flipY = true
+    texture.wrapS = THREE.RepeatWrapping
     texture.wrapT = THREE.ClampToEdgeWrapping
-    texture.repeat.set(1, 1)
-    texture.offset.set(0, 0)
+    texture.repeat.set(-1, 1)
+    texture.offset.set(1, 0)
+    // texture.flipY = false
+    // texture.wrapS = THREE.ClampToEdgeWrapping
+    // texture.wrapT = THREE.ClampToEdgeWrapping
+    // texture.repeat.set(1, 1)
+    // texture.offset.set(0, 0)
   }
 
   const resetPartMaterials = () => {
@@ -80,26 +85,14 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   }
 
   const resolvePartNameFromMaterial = (child, material) => {
-    const meshName = (child?.name || '').toLowerCase()
-    const materialName = (material?.name || '').toLowerCase()
-
-    if (materialName === 'front' || meshName === 'object_0_1') {
-      return 'front'
-    }
-
-    if (materialName === 'handle' || meshName === 'object_0_2') {
-      return 'handle'
-    }
-
-    if (materialName === 'bottom' || meshName === 'object_0_3') {
-      return 'bottom'
-    }
-
-    if (materialName === 'body' || meshName === 'object_0_4') {
-      return 'body'
-    }
-
-    return null
+    const meshName = (child?.name || '').toLowerCase();
+    const materialName = (material?.name || '').toLowerCase();
+    // Match GLB structure exactly
+    if (materialName === 'front' || meshName === 'object_0_1') return 'front';
+    if (materialName === 'handle' || meshName === 'object_0_2') return 'handle';
+    if (materialName === 'bottom' || meshName === 'object_0_3') return 'bottom';
+    if (materialName === 'material.002' || meshName === 'object_0') return 'body';
+    return null;
   }
 
   const logLoadedMugMeshes = (mug) => {
@@ -121,56 +114,47 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   }
 
   const applyTexturesToCurrentMug = () => {
-    const { front, handle, bottom, body } = partMaterialsRef.current
+    const { front, handle, bottom, body } = partMaterialsRef.current;
 
     const applyPartTexture = (partName, materialSet) => {
-      const texture = designTexturesRef.current[partName] || null
+      const texture = designTexturesRef.current[partName] || null;
       materialSet.forEach((material) => {
-        if (!material) return
+        if (!material) return;
+        material.map = texture;
+        material.color?.set(partColors?.[partName] || '#ffffff');
+        material.transparent = false;
+        material.opacity = 1;
+        material.alphaTest = 0;
+        material.depthWrite = true;
+        material.needsUpdate = true;
+        // Debug log
+        console.log(`[MugViewer] Applied texture to part '${partName}' on material:`, material.name, 'Texture:', !!texture);
+      });
+    };
 
-        material.map = texture
-        if (texture) {
-          material.color?.set(0xffffff)
-        } else {
-          material.color?.set(partColors?.[partName] || '#ffffff')
-        }
-
-        if (partName === 'front' || partName === 'handle') {
-          // Use alpha cutout with depth writing so the design sits on the actual mesh surface.
-          material.transparent = false
-          material.alphaTest = texture ? 0.03 : 0
-          material.depthWrite = true
-        } else {
-          material.transparent = false
-          material.alphaTest = 0
-          material.depthWrite = true
-        }
-
-        material.needsUpdate = true
-      })
-    }
-
-    applyPartTexture('front', front)
-    applyPartTexture('handle', handle)
-    applyPartTexture('bottom', bottom)
+    applyPartTexture('front', front);
+    applyPartTexture('handle', handle);
+    applyPartTexture('bottom', bottom);
 
     body.forEach((material) => {
-      if (!material) return
-      material.map = null
-      material.transparent = false
-      material.alphaTest = 0
-      material.color?.set(partColors?.body || mugColor || '#ffffff')
-      material.needsUpdate = true
-    })
+      if (!material) return;
+      material.map = null;
+      material.transparent = false;
+      material.opacity = 1;
+      material.alphaTest = 0;
+      material.color?.set(partColors?.body || mugColor || '#ffffff');
+      material.needsUpdate = true;
+    });
 
     bodyColorMaterialsRef.current.forEach((material) => {
-      if (!material) return
-      material.map = null
-      material.transparent = false
-      material.alphaTest = 0
-      material.color?.set(partColors?.body || mugColor || '#ffffff')
-      material.needsUpdate = true
-    })
+      if (!material) return;
+      material.map = null;
+      material.transparent = false;
+      material.opacity = 1;
+      material.alphaTest = 0;
+      material.color?.set(partColors?.body || mugColor || '#ffffff');
+      material.needsUpdate = true;
+    });
   }
 
   useEffect(() => {
@@ -259,14 +243,8 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
             partNameBeforeAssign: child.userData?.partName || null
           })
 
-          if (meshName.toLowerCase().includes('coffee')) {
-            child.material = new THREE.MeshStandardMaterial({
-              color: 0x3d2817,
-              metalness: 0.1,
-              roughness: 0.8
-            })
-            child.userData.isCoffee = true
-          } else {
+     
+          if (false) {} else {
             const sourceMaterials = Array.isArray(child.material) ? child.material : [child.material]
             const clonedMaterials = sourceMaterials.map((material) => material?.clone?.() || material)
 
@@ -331,7 +309,7 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
     }
 
 // We are going to try every possible path until one works
-const modelUrls = ['/printopia/public/models/mug.glb'];
+const modelUrls = ['./models/mug.glb', './mug.glb', './public/models/mug.glb', '/mug.glb', 'mug.glb'];
 
 const loadModelAt = (index) => {
   if (index >= modelUrls.length) {
@@ -462,16 +440,7 @@ loadModelAt(0);
     }
   }, [canvases, modelLoaded])
 
-  // Toggle coffee visibility
-  useEffect(() => {
-    if (mugRef.current) {
-      mugRef.current.traverse((child) => {
-        if (child.isMesh && (child.userData.isCoffee || child.name.toLowerCase().includes('coffee'))) {
-          child.visible = showCoffee
-        }
-      })
-    }
-  }, [showCoffee])
+
 
   // Handle clicks on mug parts
   useEffect(() => {

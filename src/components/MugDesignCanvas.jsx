@@ -41,7 +41,6 @@ const patchFabricTextBaseline = () => {
   fabric.Text.prototype._setTextStyles = function patchedSetTextStyles(ctx, ...args) {
     originalSetTextStyles.call(this, ctx, ...args);
 
-    // Fabric v5 may set 'alphabetical', but browser Canvas API expects 'alphabetic'.
     if (ctx && ctx.textBaseline === 'alphabetical') {
       ctx.textBaseline = 'alphabetic';
     }
