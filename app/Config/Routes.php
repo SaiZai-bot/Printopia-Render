@@ -148,3 +148,5 @@ $routes->post('api/auth/login', 'Api\AuthController::login');
 // FOR TEST
 $routes->get('/test', 'Test::index');
 $routes->get('/hash', 'Test::hashing');
+$routes->get('/testdb', 'Test::testDb');
+$routes->get('/getTable', 'Test::getTable');

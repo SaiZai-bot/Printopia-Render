@@ -47,7 +47,7 @@ class AuthController extends ResourceController
             'email'      => $data['email'],
             'password'   => password_hash($data['password'], PASSWORD_DEFAULT),
             'phone_number' => $data['phone_number'],
-            'role_id' => 3,
+            'role_id' => 3, // 3 is Customers, 2 is Employee, 1 is Admin
             'date_created' => date('Y-m-d H:i:s'),
             'date_updated' => date('Y-m-d H:i:s'),
         ]);
@@ -84,7 +84,7 @@ class AuthController extends ResourceController
             return $this->fail("Email and password required");
         }
 
-        $user = $this->model->where('email', $data['email'])->first();
+        $user = $this->model->getUserWithRoleByEmail($data['email']);
 
         if (!$user || !password_verify($data['password'], $user['password'])) {
             return $this->failUnauthorized("Invalid email or password");
@@ -105,12 +105,16 @@ class AuthController extends ResourceController
 
         // Role-based redirect
         if (isset($user['role_id'])) {
-            if ($user['role_id'] == 1) {
+            if ($user['role_id'] == 1 || $user['role_id'] == "1") {
                 $redirectUrl = '/admin';
-            } else if ($user['role_id'] == 2) {
+            } else if ($user['role_id'] == 2 || $user['role_id'] == "2") {
                 $redirectUrl = '/employee';
+            } else if ($user['role_id'] == 3 || $user['role_id'] == "3") {
+                $redirectUrl = '/customer/dashboard';
             }
         }
+        // 
+
 
         return $this->respond([
             'status' => 'success',
@@ -120,8 +124,10 @@ class AuthController extends ResourceController
                 'id' => $user['user_id'],
                 'email' => $user['email'],
                 'first_name' => $user['first_name'],
+                'middle_name' => $user['middle_name'] ?? '',
                 'last_name' => $user['last_name'],
-                'role_id' => $user['role_id'] ?? NULL
+                'role_id' => $user['role_id'] ?? NULL,
+                'role_name' => $user['role_type_name'] ?? NULL
             ]
         ]);
     }
@@ -135,5 +141,6 @@ class AuthController extends ResourceController
         echo view('logins/login_view');
         echo view('include/foot_view');
     }
+
 
 }
