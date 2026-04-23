@@ -44,6 +44,24 @@
 		box-shadow: 0 8px 14px rgba(21, 113, 61, 0.2);
 	}
 
+	.discount-header-actions {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.discount-secondary-btn {
+		border: 1px solid #c8d5ed;
+		border-radius: 10px;
+		background: #f6f9ff;
+		color: #2e4674;
+		padding: 10px 16px;
+		font-family: inherit;
+		font-size: 0.9rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
 	.discount-toolbar {
 		border: 1px solid #dce4f2;
 		border-radius: 10px;
@@ -422,6 +440,70 @@
 		color: #6d7895;
 	}
 
+	.discount-user-search {
+		position: relative;
+	}
+
+	.discount-user-dropdown {
+		display: none;
+		position: absolute;
+		top: calc(100% + 4px);
+		left: 0;
+		right: 0;
+		max-height: 220px;
+		overflow-y: auto;
+		background: #ffffff;
+		border: 1px solid #cfd8ea;
+		border-radius: 8px;
+		box-shadow: 0 8px 18px rgba(16, 34, 79, 0.14);
+		z-index: 50;
+	}
+
+	.discount-user-dropdown.active {
+		display: block;
+	}
+
+	.discount-user-option {
+		padding: 9px 11px;
+		cursor: pointer;
+		font-size: 0.86rem;
+		color: #2f3e64;
+		border-top: 1px solid #edf2fb;
+	}
+
+	.discount-user-option:first-child {
+		border-top: 0;
+	}
+
+	.discount-user-option:hover {
+		background: #edf4ff;
+	}
+
+	.discount-segment-popup {
+		display: none;
+		margin-top: 10px;
+		border: 1px solid #cfe0f3;
+		border-radius: 10px;
+		background: #f8fbff;
+		padding: 10px;
+	}
+
+	.discount-segment-popup.active {
+		display: block;
+	}
+
+	.discount-segment-popup h5 {
+		margin: 0 0 8px;
+		font-size: 0.9rem;
+		color: #1e3a67;
+	}
+
+	.discount-segment-popup-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+
 	@media (max-width: 1080px) {
 		.discount-create-grid {
 			grid-template-columns: 1fr;
@@ -430,20 +512,109 @@
 		.discount-summary {
 			position: static;
 		}
+
+		.discount-segment-popup-grid {
+			grid-template-columns: 1fr;
+		}
 	}
 
-	@media (max-width: 900px) {
-		.discount-toolbar {
-			grid-template-columns: 1fr;
-		}
+	.discount-modal-overlay {
+		display: none;
+		position: fixed;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		background: rgba(0, 0, 0, 0.5);
+		z-index: 100;
+		align-items: center;
+		justify-content: center;
+	}
 
-		.discount-table-wrap {
-			overflow-x: auto;
-		}
+	.discount-modal-overlay.active {
+		display: flex;
+	}
 
-		.discount-form-row {
-			grid-template-columns: 1fr;
+	.discount-modal {
+		background: #ffffff;
+		border-radius: 12px;
+		box-shadow: 0 20px 60px rgba(16, 34, 79, 0.2);
+		padding: 24px;
+		max-width: 400px;
+		width: 90%;
+		animation: slideUp 0.3s ease-out;
+	}
+
+	@keyframes slideUp {
+		from {
+			transform: translateY(20px);
+			opacity: 0;
 		}
+		to {
+			transform: translateY(0);
+			opacity: 1;
+		}
+	}
+
+	.discount-modal-header {
+		margin-bottom: 20px;
+		text-align: center;
+	}
+
+	.discount-modal-title {
+		margin: 0;
+		color: #132659;
+		font-size: 1.4rem;
+		font-weight: 800;
+	}
+
+	.discount-modal-subtitle {
+		margin: 4px 0 0;
+		color: #6b7798;
+		font-size: 0.95rem;
+		font-weight: 500;
+	}
+
+	.discount-modal-content {
+		display: grid;
+		gap: 12px;
+		margin-bottom: 16px;
+	}
+
+	.discount-modal-actions {
+		display: flex;
+		gap: 10px;
+		justify-content: flex-end;
+	}
+
+	.discount-modal-actions button {
+		border: 1px solid #c8d5ed;
+		border-radius: 8px;
+		padding: 10px 16px;
+		font-family: inherit;
+		font-size: 0.9rem;
+		font-weight: 700;
+		cursor: pointer;
+		transition: all 0.2s ease;
+	}
+
+	.discount-modal-actions .cancel-btn {
+		background: #f6f9ff;
+		color: #2e4674;
+	}
+
+	.discount-modal-actions .cancel-btn:hover {
+		background: #edf3ff;
+	}
+
+	.discount-modal-actions .confirm-btn {
+		background: linear-gradient(180deg, #1f8f4f 0%, #15713d 100%);
+		color: #ffffff;
+		border: 1px solid #0f6838;
+	}
+
+	.discount-modal-actions .confirm-btn:hover {
+		opacity: 0.9;
 	}
 </style>
 
@@ -492,7 +663,10 @@
 		<div class="discount-view" data-discount-view="create">
 			<header class="discount-header">
 				<h3 class="discount-title">Create Discount</h3>
-				<button type="button" class="discount-primary-btn" id="discountAddBtn">Add Discount</button>
+				<div class="discount-header-actions">
+					<button type="button" class="discount-secondary-btn" data-discount-open-manage>Back to Manage</button>
+					<button type="button" class="discount-primary-btn" id="discountAddBtn">Add Discount</button>
+				</div>
 			</header>
 
 			<div class="discount-create-grid">
@@ -514,12 +688,27 @@
 					<article class="discount-card">
 						<h4>Value</h4>
 						<div class="discount-field-block">
-							<label>Order discount</label>
+							<label>Discount Option</label>
+							<select class="discount-select" id="discountValueTypeSelect">
+								<option value="discount" selected>Percentage Discount</option>
+								<option value="free_shipping">Free Shipping</option>
+							</select>
+						</div>
+						<div class="discount-field-block">
+							<label id="discountValueLabel">Order discount</label>
 							<div class="discount-inline">
 								<input type="number" min="0" max="100" class="discount-input" id="discountPercentInput" value="10">
-								<span class="discount-percent">%</span>
+								<span class="discount-percent" id="discountValueUnit">%</span>
 							</div>
-							<p class="discount-help">Percentage off</p>
+							<p class="discount-help" id="discountValueHelp">Percentage off</p>
+						</div>
+						<div class="discount-field-block" id="discountMinSpendWrap" style="display: none;">
+							<label>Minimum Spend to Claim</label>
+							<div class="discount-inline">
+								<span style="color: #5f6d8d; font-weight: 600;">₱</span>
+								<input type="number" min="0" step="0.01" class="discount-input" id="discountShippingMinInput" value="50.00">
+							</div>
+							<p class="discount-help">Set the minimum spend required to claim free shipping.</p>
 						</div>
 					</article>
 
@@ -533,8 +722,26 @@
 								<option>Loyal Customers</option>
 								<option>Wholesale</option>
 							</select>
+							<div class="discount-segment-popup" id="discountSegmentConditionPopup">
+								<h5 id="discountSegmentConditionTitle">Segment Discount Conditions</h5>
+								<div class="discount-segment-popup-grid">
+									<div class="discount-field-block" style="margin-top:0;">
+										<label id="discountSegmentMinSpendLabel">Minimum Spend</label>
+										<input type="number" min="0" step="0.01" class="discount-input" id="discountSegmentMinSpendInput" placeholder="e.g. 1000">
+									</div>
+									<div class="discount-field-block" style="margin-top:0;">
+										<label id="discountSegmentMetricLabel">Minimum Completed Orders</label>
+										<input type="number" min="0" class="discount-input" id="discountSegmentMinOrdersInput" placeholder="e.g. 5">
+									</div>
+								</div>
+								<p class="discount-help" id="discountSegmentConditionHelp">Set the conditions customers must meet before this segment discount is applied.</p>
+							</div>
 							<label class="discount-radio"><input type="radio" name="discountUserType" value="specific"> Specific Customer</label>
-							<input type="text" class="discount-input" id="discountSpecificCustomerInput" placeholder="Search customer">
+							<div class="discount-user-search">
+								<input type="hidden" id="discountSpecificCustomerId">
+								<input type="text" class="discount-input" id="discountSpecificCustomerInput" placeholder="Search customer">
+								<div class="discount-user-dropdown" id="discountUserDropdown"></div>
+							</div>
 						</div>
 					</article>
 
@@ -566,269 +773,11 @@
 					<div class="discount-summary-item"><span>User</span><strong id="discountSummaryUser">All Customer</strong></div>
 					<div class="discount-summary-item"><span>Limit</span><strong id="discountSummaryLimit">3</strong></div>
 					<div class="discount-summary-item"><span>Schedule</span><strong id="discountSummarySchedule">Apr 5 - May 5</strong></div>
-					<div class="discount-field-block" style="margin-top: 14px;">
-						<button type="button" class="discount-primary-btn" data-discount-open-manage style="width:100%;">Back to Manage</button>
-					</div>
-					<p class="discount-note">Database is not connected yet. Add Discount will not be saved.</p>
+					<p class="discount-note">Connected to live database. New discounts will be saved and listed here.</p>
 				</aside>
 			</div>
 		</div>
 	</section>
 </article>
 
-<script>
-	(function () {
-		if (window.__discountTabBound) return;
-		window.__discountTabBound = true;
-
-		const root = document.querySelector('[data-discount-tab]');
-		if (!root) return;
-
-		const manageView = root.querySelector('[data-discount-view="manage"]');
-		const createView = root.querySelector('[data-discount-view="create"]');
-		const openCreateBtn = root.querySelector('[data-discount-open-create]');
-		const openManageBtn = root.querySelector('[data-discount-open-manage]');
-		const addDiscountBtn = root.querySelector('#discountAddBtn');
-
-		const searchInput = root.querySelector('#discountSearchInput');
-		const categoryFilter = root.querySelector('#discountCategoryFilter');
-		const statusFilter = root.querySelector('#discountStatusFilter');
-		const listViewBtn = root.querySelector('#discountListViewBtn');
-		const gridViewBtn = root.querySelector('#discountGridViewBtn');
-		const tableWrap = root.querySelector('.discount-table-wrap');
-		const gridWrap = root.querySelector('#discountGridWrap');
-		const tableBody = root.querySelector('#discountTableBody');
-		const prevPageBtn = root.querySelector('#discountPrevPageBtn');
-		const nextPageBtn = root.querySelector('#discountNextPageBtn');
-		const currentPageEl = root.querySelector('#discountCurrentPage');
-		const pageMetaEl = root.querySelector('#discountPageMeta');
-
-		const methodCodeBtn = root.querySelector('#discountMethodCodeBtn');
-		const methodAutoBtn = root.querySelector('#discountMethodAutoBtn');
-		const codeInput = root.querySelector('#discountCodeInput');
-		const percentInput = root.querySelector('#discountPercentInput');
-		const userRadios = root.querySelectorAll('input[name="discountUserType"]');
-		const segmentSelect = root.querySelector('#discountSegmentSelect');
-		const specificCustomerInput = root.querySelector('#discountSpecificCustomerInput');
-		const startInput = root.querySelector('#discountStartInput');
-		const endInput = root.querySelector('#discountEndInput');
-		const limitToggle = root.querySelector('#discountLimitToggle');
-		const limitInput = root.querySelector('#discountLimitInput');
-		const oneTimeToggle = root.querySelector('#discountOneTimeToggle');
-
-		const summaryStatus = root.querySelector('#discountSummaryStatus');
-		const summaryCode = root.querySelector('#discountSummaryCode');
-		const summaryDiscount = root.querySelector('#discountSummaryDiscount');
-		const summaryUser = root.querySelector('#discountSummaryUser');
-		const summaryLimit = root.querySelector('#discountSummaryLimit');
-		const summarySchedule = root.querySelector('#discountSummarySchedule');
-
-		const discounts = [
-			{ id: 1, code: 'X530fe', status: 'active', customer: 'all', discount: 15, limitUse: 8, category: 'seasonal' },
-			{ id: 2, code: 'HAPFEB', status: 'ended', customer: 'specific', discount: 20, limitUse: 4, category: 'vip' },
-			{ id: 3, code: 'SUMMER10', status: 'active', customer: 'all', discount: 10, limitUse: 6, category: 'seasonal' },
-			{ id: 4, code: 'VIP25', status: 'ended', customer: 'specific', discount: 25, limitUse: 2, category: 'vip' },
-			{ id: 5, code: 'WINTER8', status: 'active', customer: 'all', discount: 8, limitUse: 9, category: 'seasonal' },
-			{ id: 6, code: 'MEMBER12', status: 'active', customer: 'specific', discount: 12, limitUse: 5, category: 'vip' }
-		];
-
-		const state = {
-			search: '',
-			category: 'all',
-			status: 'all',
-			view: 'list',
-			page: 1,
-			pageSize: 8
-		};
-
-		const switchView = (view) => {
-			const isCreate = view === 'create';
-			manageView.classList.toggle('active', !isCreate);
-			createView.classList.toggle('active', isCreate);
-		};
-
-		const getFilteredDiscounts = () => {
-			return discounts.filter((item) => {
-				const matchSearch = !state.search || item.code.toLowerCase().includes(state.search.toLowerCase());
-				const matchCategory = state.category === 'all' || item.category === state.category;
-				const matchStatus = state.status === 'all' || item.status === state.status;
-				return matchSearch && matchCategory && matchStatus;
-			});
-		};
-
-		const getPagedDiscounts = (rows) => {
-			const totalPages = Math.max(1, Math.ceil(rows.length / state.pageSize));
-			state.page = Math.min(state.page, totalPages);
-			const start = (state.page - 1) * state.pageSize;
-			return {
-				rows: rows.slice(start, start + state.pageSize),
-				totalPages
-			};
-		};
-
-		const renderListRows = (rows) => {
-			if (!tableBody) return;
-			if (!rows.length) {
-				tableBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#6b7798;">No discounts match your filters.</td></tr>';
-				return;
-			}
-
-			tableBody.innerHTML = rows.map((item) => `
-				<tr>
-					<td>${item.id}</td>
-					<td>${item.code}</td>
-					<td><span class="discount-badge ${item.status}">${item.status === 'active' ? 'Active' : 'Ended'}</span></td>
-					<td><span class="discount-tag ${item.customer === 'specific' ? 'specific' : ''}">${item.customer === 'all' ? 'ALL' : 'Specific'}</span></td>
-					<td>${item.discount}%</td>
-					<td>${item.limitUse}</td>
-					<td><span class="discount-edit">✎</span></td>
-				</tr>
-			`).join('');
-		};
-
-		const renderGridRows = (rows) => {
-			if (!gridWrap) return;
-			if (!rows.length) {
-				gridWrap.innerHTML = '<div class="discount-grid-card"><h5>No discounts found</h5><div class="discount-grid-meta"><span>Try adjusting search or filters.</span></div></div>';
-				return;
-			}
-
-			gridWrap.innerHTML = rows.map((item) => `
-				<div class="discount-grid-card">
-					<h5>${item.code}</h5>
-					<div class="discount-grid-meta">
-						<span>Status: ${item.status === 'active' ? 'Active' : 'Ended'}</span>
-						<span>Customer: ${item.customer === 'all' ? 'ALL' : 'Specific'}</span>
-						<span>Discount: ${item.discount}%</span>
-						<span>Limit: ${item.limitUse}</span>
-					</div>
-				</div>
-			`).join('');
-		};
-
-		const renderPagination = (totalPages) => {
-			if (currentPageEl) currentPageEl.textContent = String(state.page);
-			if (pageMetaEl) pageMetaEl.textContent = `${state.page} / ${totalPages}`;
-			if (prevPageBtn) prevPageBtn.disabled = state.page <= 1;
-			if (nextPageBtn) nextPageBtn.disabled = state.page >= totalPages;
-		};
-
-		const renderManageView = () => {
-			const filtered = getFilteredDiscounts();
-			const { rows, totalPages } = getPagedDiscounts(filtered);
-			renderListRows(rows);
-			renderGridRows(rows);
-			renderPagination(totalPages);
-
-			const isGrid = state.view === 'grid';
-			if (tableWrap) tableWrap.style.display = isGrid ? 'none' : 'block';
-			if (gridWrap) gridWrap.classList.toggle('active', isGrid);
-			if (listViewBtn) listViewBtn.classList.toggle('active', !isGrid);
-			if (gridViewBtn) gridViewBtn.classList.toggle('active', isGrid);
-		};
-
-		const selectedUserLabel = () => {
-			const checked = root.querySelector('input[name="discountUserType"]:checked');
-			if (!checked || checked.value === 'all') return 'All Customer';
-			if (checked.value === 'segment') return segmentSelect && segmentSelect.value ? segmentSelect.value : 'Segment';
-			return specificCustomerInput && specificCustomerInput.value ? specificCustomerInput.value : 'Specific Customer';
-		};
-
-		const updateSummary = () => {
-			if (summaryCode) summaryCode.textContent = (codeInput && codeInput.value.trim()) || 'DRAFT';
-			if (summaryDiscount) summaryDiscount.textContent = `${Number(percentInput && percentInput.value || 0)}%`;
-			if (summaryUser) summaryUser.textContent = selectedUserLabel();
-			if (summaryLimit) {
-				summaryLimit.textContent = limitToggle && limitToggle.checked
-					? String(limitInput && limitInput.value ? limitInput.value : '0')
-					: (oneTimeToggle && oneTimeToggle.checked ? 'One-time only' : 'Unlimited');
-			}
-			if (summarySchedule) {
-				const start = startInput && startInput.value ? startInput.value.replace('T', ' ') : '-';
-				const end = endInput && endInput.value ? endInput.value.replace('T', ' ') : '-';
-				summarySchedule.textContent = `${start} to ${end}`;
-			}
-			if (summaryStatus) summaryStatus.textContent = 'Draft';
-		};
-
-		if (openCreateBtn) {
-			openCreateBtn.addEventListener('click', () => switchView('create'));
-		}
-		if (openManageBtn) {
-			openManageBtn.addEventListener('click', () => switchView('manage'));
-		}
-
-		if (searchInput) {
-			searchInput.addEventListener('input', () => {
-				state.search = searchInput.value.trim();
-				state.page = 1;
-				renderManageView();
-			});
-		}
-		if (categoryFilter) {
-			categoryFilter.addEventListener('change', () => {
-				state.category = categoryFilter.value;
-				state.page = 1;
-				renderManageView();
-			});
-		}
-		if (statusFilter) {
-			statusFilter.addEventListener('change', () => {
-				state.status = statusFilter.value;
-				state.page = 1;
-				renderManageView();
-			});
-		}
-		if (listViewBtn) {
-			listViewBtn.addEventListener('click', () => {
-				state.view = 'list';
-				renderManageView();
-			});
-		}
-		if (gridViewBtn) {
-			gridViewBtn.addEventListener('click', () => {
-				state.view = 'grid';
-				renderManageView();
-			});
-		}
-		if (prevPageBtn) {
-			prevPageBtn.addEventListener('click', () => {
-				state.page = Math.max(1, state.page - 1);
-				renderManageView();
-			});
-		}
-		if (nextPageBtn) {
-			nextPageBtn.addEventListener('click', () => {
-				state.page += 1;
-				renderManageView();
-			});
-		}
-
-		if (methodCodeBtn && methodAutoBtn) {
-			methodCodeBtn.addEventListener('click', () => {
-				methodCodeBtn.classList.add('active');
-				methodAutoBtn.classList.remove('active');
-			});
-			methodAutoBtn.addEventListener('click', () => {
-				methodAutoBtn.classList.add('active');
-				methodCodeBtn.classList.remove('active');
-			});
-		}
-
-		[codeInput, percentInput, segmentSelect, specificCustomerInput, startInput, endInput, limitInput, limitToggle, oneTimeToggle].forEach((el) => {
-			if (!el) return;
-			el.addEventListener('input', updateSummary);
-			el.addEventListener('change', updateSummary);
-		});
-		userRadios.forEach((radio) => radio.addEventListener('change', updateSummary));
-
-		if (addDiscountBtn) {
-			addDiscountBtn.addEventListener('click', () => {
-				alert('Create Discount is not available yet because the database is not connected.');
-			});
-		}
-
-		renderManageView();
-		updateSummary();
-	})();
-</script>
+<?php include APPPATH . 'Controllers/admin_function/discount_function.php'; ?>

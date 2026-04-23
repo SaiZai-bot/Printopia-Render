@@ -4,7 +4,7 @@
         border: 1px solid #d6dfed;
         border-radius: 12px;
         box-shadow: 0 8px 16px rgba(16, 34, 79, 0.06);
-        padding: 10px;
+        padding: 14px;
         min-height: 620px;
     }
 
@@ -12,23 +12,24 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 10px;
-        padding: 2px 4px;
+        gap: 14px;
+        margin-bottom: 14px;
+        padding: 4px 2px;
     }
 
     .account-topbar h3 {
         margin: 0;
-        color: #243458;
-        font-size: 1.06rem;
+        color: #1a2847;
+        font-size: 1.1rem;
         font-weight: 700;
+        letter-spacing: -0.3px;
     }
 
     .account-add-btn {
         min-height: 36px;
-        border: 1px solid #7f1d1d;
+        border: 1px solid #8a1c1c;
         border-radius: 8px;
-        background: linear-gradient(180deg, #9b1b11 0%, #7f150d 100%);
+        background: linear-gradient(180deg, #a82424 0%, #7f1512 100%);
         color: #ffffff;
         padding: 0 14px;
         font-family: inherit;
@@ -38,31 +39,46 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
+        transition: all 0.15s ease;
+    }
+
+    .account-add-btn:hover {
+        background: linear-gradient(180deg, #b82c2c 0%, #8f1f19 100%);
+        box-shadow: 0 6px 12px rgba(168, 36, 36, 0.25);
+        transform: translateY(-1px);
     }
 
     .account-toolbar {
         border: 1px solid #5ea5f6;
         border-radius: 8px;
-        padding: 8px;
+        padding: 10px;
         display: grid;
         grid-template-columns: minmax(220px, 1fr) 180px;
-        gap: 8px;
-        margin-bottom: 12px;
+        gap: 10px;
+        margin-bottom: 14px;
+        background: linear-gradient(135deg, #f9fbff 0%, #f5f8ff 100%);
     }
 
     .account-search,
     .account-filter {
-        min-height: 30px;
+        min-height: 32px;
         border: 1px solid #b4bfd4;
-        border-radius: 14px;
+        border-radius: 16px;
         background: #ffffff;
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 0 10px;
+        padding: 0 12px;
         color: #4e5d7d;
         font-size: 0.8rem;
         font-weight: 600;
+        transition: all 0.15s ease;
+    }
+
+    .account-search:focus-within,
+    .account-filter:focus-within {
+        border-color: #5ea5f6;
+        box-shadow: 0 0 0 3px rgba(94, 165, 246, 0.1);
     }
 
     .account-search input,
@@ -75,21 +91,89 @@
         color: #2f3e64;
     }
 
+    .account-filter select {
+        cursor: pointer;
+    }
+
     .account-list {
         display: grid;
         gap: 8px;
     }
 
-    .account-list-head {
-        border: 1px solid #d8e1f1;
-        border-radius: 8px;
-        background: #f8fbff;
-        padding: 8px 10px;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .account-pagination {
+        margin-top: 12px;
+        border: 1px solid #d0dcea;
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: linear-gradient(135deg, #f9fbff 0%, #f4f8ff 100%);
+        display: none;
         align-items: center;
+        justify-content: space-between;
         gap: 10px;
-        margin-bottom: 8px;
+        flex-wrap: wrap;
+    }
+
+    .account-pagination-summary {
+        color: #4f6288;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .account-pagination-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .account-pagination-btn {
+        min-height: 30px;
+        border: 1px solid #cfd8ea;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #334667;
+        font-family: inherit;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 0 10px;
+        cursor: pointer;
+    }
+
+    .account-pagination-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .account-pagination-info {
+        color: #3d5480;
+        font-size: 0.78rem;
+        font-weight: 700;
+        min-width: 86px;
+        text-align: center;
+    }
+
+    .account-pagination-size {
+        min-height: 30px;
+        border: 1px solid #cfd8ea;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #334667;
+        font-family: inherit;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 0 8px;
+    }
+
+    .account-list-head {
+        border: 1px solid #d0dcea;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #f5f8ff 0%, #eef2fb 100%);
+        padding: 10px 14px;
+        display: grid;
+        grid-template-columns: 1fr 1.2fr 1fr 1fr 44px;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 10px;
     }
 
     .account-list-head .head-name {
@@ -97,15 +181,17 @@
     }
 
     .account-list-head span {
-        color: #4f5f83;
-        font-size: 0.78rem;
+        color: #3d5480;
+        font-size: 0.77rem;
         font-weight: 700;
-        letter-spacing: 0.03em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
     }
 
-    .account-list-head .head-users {
-        text-align: center;
+    .account-list-head .head-email,
+    .account-list-head .head-phone,
+    .account-list-head .head-last-entered {
+        text-align: left;
     }
 
     .account-list-head .head-edit {
@@ -114,15 +200,15 @@
 
     .account-item {
         border: 1px solid #e1e6f1;
-        border-radius: 8px;
-        background: #f4f5f7;
-        padding: 8px 10px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        padding: 12px 14px;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: 1fr 1.2fr 1fr 1fr 44px;
         align-items: center;
-        gap: 10px;
+        gap: 14px;
         cursor: pointer;
-        transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .account-item > div {
@@ -130,16 +216,19 @@
     }
 
     .account-item:hover {
-        border-color: #c8d4ea;
-        box-shadow: 0 8px 16px rgba(16, 34, 79, 0.07);
-        transform: translateY(-1px);
+        border-color: #b4c7e8;
+        background: linear-gradient(135deg, #ffffff 0%, #e8f0ff 100%);
+        box-shadow: 0 12px 24px rgba(16, 34, 79, 0.1), 0 0 0 1px rgba(88, 130, 220, 0.2);
+        transform: translateY(-2px);
     }
 
     .account-item strong {
         display: block;
-        color: #253556;
-        font-size: 0.96rem;
-        line-height: 1.2;
+        color: #1a2847;
+        font-size: 0.98rem;
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: -0.3px;
     }
 
     .account-item p {
@@ -149,29 +238,55 @@
         line-height: 1.25;
     }
 
+    .account-email,
+    .account-phone,
+    .account-last-entered {
+        color: #556b85;
+        font-size: 0.85rem;
+        line-height: 1.25;
+        text-align: left;
+        font-weight: 500;
+    }
+
+    .account-email {
+        color: #5a7ba8;
+    }
+
+    .account-phone {
+        color: #5f6d8a;
+    }
+
+    .account-last-entered {
+        color: #3d5480;
+        font-weight: 600;
+        font-size: 0.84rem;
+        text-align: left;
+    }
+
     .account-role {
+        display: none;
         border-radius: 999px;
-        padding: 2px 10px;
+        padding: 3px 12px;
         color: #fff;
-        font-size: 0.68rem;
+        font-size: 0.7rem;
         font-weight: 700;
-        line-height: 1.3;
+        line-height: 1.4;
         text-transform: capitalize;
         justify-self: center;
     }
 
     .account-role.employee {
-        background: #d59312;
+        background: linear-gradient(180deg, #d59312 0%, #c68510 100%);
     }
 
     .account-role.user {
-        background: #0bb71c;
+        background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
     }
 
     .account-modal-backdrop {
         position: fixed;
         inset: 0;
-        background: rgba(15, 24, 44, 0.5);
+        background: rgba(15, 24, 44, 0.55);
         z-index: 1300;
         display: none;
         align-items: center;
@@ -185,11 +300,23 @@
 
     .account-modal {
         width: min(520px, 96vw);
-        border: 1px solid #d7dff0;
-        border-radius: 12px;
+        border: 1px solid #dce4f3;
+        border-radius: 14px;
         background: #ffffff;
-        box-shadow: 0 20px 36px rgba(16, 34, 79, 0.24);
+        box-shadow: 0 16px 32px rgba(16, 34, 79, 0.18), 0 0 1px rgba(0, 0, 0, 0.06);
         overflow: hidden;
+        animation: modalSlideUp 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes modalSlideUp {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
     .account-modal-head {
@@ -197,33 +324,43 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 12px 14px;
-        border-bottom: 1px solid #e8edf7;
-        background: #f7f9ff;
+        padding: 16px 18px;
+        border-bottom: 1px solid #eaeffb;
+        background: linear-gradient(135deg, #f7f9ff 0%, #f0f4fc 100%);
     }
 
     .account-modal-head h4 {
         margin: 0;
-        color: #23345a;
-        font-size: 1rem;
+        color: #1a2847;
+        font-size: 1.04rem;
+        font-weight: 700;
+        letter-spacing: -0.2px;
     }
 
     .account-modal-head small {
         display: block;
-        margin-top: 2px;
-        color: #647392;
-        font-size: 0.76rem;
+        margin-top: 3px;
+        color: #667691;
+        font-size: 0.77rem;
+        font-weight: 500;
     }
 
     .account-modal-close {
         width: 32px;
         height: 32px;
-        border: 1px solid #d0d8e9;
+        border: 1px solid #d8dfe9;
         border-radius: 8px;
-        background: #ffffff;
-        color: #33486f;
+        background: linear-gradient(180deg, #ffffff 0%, #f8f9fb 100%);
+        color: #3d5480;
         font-size: 1rem;
         cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .account-modal-close:hover {
+        border-color: #c8d4e6;
+        background: linear-gradient(180deg, #eef2fb 0%, #e5ecf8 100%);
+        box-shadow: 0 4px 10px rgba(88, 130, 220, 0.15);
     }
 
     .account-modal-body {
@@ -271,79 +408,177 @@
     }
 
     .account-form-field label {
-        color: #45567c;
-        font-size: 0.78rem;
+        color: #3d5480;
+        font-size: 0.77rem;
         font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.03em;
+        letter-spacing: 0.06em;
     }
 
     .account-form-field input,
     .account-form-field select {
         min-height: 38px;
-        border: 1px solid #cfd8ea;
+        border: 1px solid #d0daea;
         border-radius: 8px;
-        padding: 0 10px;
+        padding: 0 12px;
         font-family: inherit;
         font-size: 0.86rem;
         color: #2f3e64;
+        transition: all 0.15s ease;
+    }
+
+    .account-form-field input:focus,
+    .account-form-field select:focus {
+        outline: none;
+        border-color: #5ea5f6;
+        box-shadow: 0 0 0 3px rgba(94, 165, 246, 0.1);
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
     }
 
     .account-modal-actions {
         display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        margin-top: 4px;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
     }
 
     .account-modal-actions button {
         min-height: 36px;
         border-radius: 8px;
         border: 1px solid #cfd8ea;
-        padding: 0 12px;
+        padding: 0 14px;
         font-family: inherit;
         font-size: 0.82rem;
         font-weight: 700;
         cursor: pointer;
+        transition: all 0.15s ease;
     }
 
     .account-modal-cancel {
-        background: #f4f7fd;
-        color: #374a72;
+        background: linear-gradient(180deg, #f5f7fd 0%, #eff3fa 100%);
+        color: #4a5d7a;
+        border-color: #d8dfe9;
+    }
+
+    .account-modal-cancel:hover {
+        border-color: #c8d4e6;
+        background: linear-gradient(180deg, #eff3fa 0%, #e8edf7 100%);
+        box-shadow: 0 4px 8px rgba(16, 34, 79, 0.08);
     }
 
     .account-modal-save {
-        border-color: #7f1d1d;
-        background: linear-gradient(180deg, #9b1b11 0%, #7f150d 100%);
+        border-color: #8a1c1c;
+        background: linear-gradient(180deg, #a82424 0%, #7f1512 100%);
         color: #ffffff;
     }
 
+    .account-modal-save:hover {
+        background: linear-gradient(180deg, #b82c2c 0%, #8f1f19 100%);
+        border-color: #9a2222;
+        box-shadow: 0 6px 12px rgba(168, 36, 36, 0.2);
+        transform: translateY(-1px);
+    }
+
     .account-modal-save.update-mode {
-        background: linear-gradient(180deg, #7f1d1d 0%, #66150f 100%);
+        background: linear-gradient(180deg, #8a1c1c 0%, #6f1410 100%);
+    }
+
+    .account-modal-save.update-mode:hover {
+        background: linear-gradient(180deg, #9a2222 0%, #7f1812 100%);
     }
 
     .account-edit-btn {
-        width: 30px;
-        height: 30px;
-        border: 1px solid #d1d7e6;
+        width: 36px;
+        height: 36px;
+        border: 1px solid #c8d4e6;
         border-radius: 8px;
-        background: #ffffff;
-        color: #33486f;
+        background: linear-gradient(180deg, #ffffff 0%, #f8f9fb 100%);
+        color: #3d5480;
         font-size: 0.95rem;
         cursor: pointer;
-        display: inline-grid;
-        place-items: center;
-        justify-self: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+    }
+
+    .account-edit-btn:hover {
+        border-color: #b4c7e8;
+        background: linear-gradient(180deg, #eef2fb 0%, #e5ecf8 100%);
+        color: #2a4680;
+        box-shadow: 0 4px 10px rgba(88, 130, 220, 0.15);
+    }
+
+    .account-danger-btn {
+        min-height: 36px;
+        border: 1px solid #f0c5d9;
+        border-radius: 8px;
+        background: linear-gradient(180deg, #ffe8f1 0%, #ffdae6 100%);
+        color: #c23e4a;
+        padding: 0 14px;
+        font-family: inherit;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .account-danger-btn:hover {
+        border-color: #e8a5bb;
+        background: linear-gradient(180deg, #ffd4e8 0%, #ffc5d7 100%);
+        color: #a8293b;
+        box-shadow: 0 6px 12px rgba(211, 47, 47, 0.18);
+        transform: translateY(-1px);
     }
 
     .account-empty {
-        border: 1px dashed #d7deec;
-        border-radius: 10px;
-        padding: 20px;
+        border: 2px dashed #d0dcea;
+        border-radius: 12px;
+        padding: 24px;
         text-align: center;
-        color: #647392;
-        font-size: 0.86rem;
-        background: #f8faff;
+        color: #667691;
+        font-size: 0.88rem;
+        background: linear-gradient(135deg, #f9fbff 0%, #f5f8ff 100%);
+    }
+
+    .account-view-modal {
+        width: min(440px, 96vw);
+        border: 1px solid #dce4f3;
+        border-radius: 14px;
+        background: #ffffff;
+        box-shadow: 0 24px 48px rgba(16, 34, 79, 0.22), 0 0 1px rgba(0, 0, 0, 0.06);
+        overflow: hidden;
+    }
+
+    .account-view-body {
+        padding: 14px;
+        display: grid;
+        gap: 10px;
+    }
+
+    .account-view-row {
+        display: grid;
+        gap: 4px;
+        border: 1px solid #e5ebf7;
+        border-radius: 10px;
+        padding: 10px;
+        background: #f8fbff;
+    }
+
+    .account-view-row label {
+        color: #5a6c8f;
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .account-view-row span {
+        color: #1f3158;
+        font-size: 0.9rem;
+        font-weight: 600;
+        word-break: break-word;
     }
 
     @media (max-width: 900px) {
@@ -361,6 +596,9 @@
             gap: 6px;
         }
 
+        .account-list-head .head-email,
+        .account-list-head .head-phone,
+        .account-list-head .head-last-entered,
         .account-list-head .head-users,
         .account-list-head .head-edit {
             width: auto;
@@ -394,11 +632,28 @@
 
         <div class="account-list-head" aria-hidden="true">
             <span class="head-name">Name</span>
-            <span class="head-users">Users</span>
+            <span class="head-email">Email</span>
+            <span class="head-phone">Phone Number</span>
+            <span class="head-last-entered">Last Entered</span>
             <span class="head-edit">Edit</span>
         </div>
 
         <div class="account-list" id="accountList"></div>
+
+        <div class="account-pagination" id="accountPagination" aria-label="Account list pagination">
+            <div class="account-pagination-summary" id="accountPaginationSummary">Showing 0-0 of 0 accounts</div>
+            <div class="account-pagination-controls">
+                <select class="account-pagination-size" id="accountPaginationPageSize" aria-label="Accounts per page">
+                    <option value="5">5 / page</option>
+                    <option value="8" selected>8 / page</option>
+                    <option value="10">10 / page</option>
+                    <option value="20">20 / page</option>
+                </select>
+                <button type="button" class="account-pagination-btn" id="accountPaginationPrev">Previous</button>
+                <span class="account-pagination-info" id="accountPaginationPageInfo">Page 1 of 1</span>
+                <button type="button" class="account-pagination-btn" id="accountPaginationNext">Next</button>
+            </div>
+        </div>
 
         <div class="account-modal-backdrop" id="accountCreateModal" aria-hidden="true">
             <form class="account-modal" id="accountCreateForm">
@@ -479,467 +734,42 @@
                 </div>
             </form>
         </div>
+
+        <div class="account-modal-backdrop" id="accountViewModal" aria-hidden="true">
+            <article class="account-view-modal" role="dialog" aria-labelledby="accountViewTitle">
+                <div class="account-modal-head">
+                    <div>
+                        <h4 id="accountViewTitle">Account Overview</h4>
+                        <small>Read-only details for this account.</small>
+                    </div>
+                    <button type="button" class="account-modal-close" id="accountViewClose" aria-label="Close account overview">✕</button>
+                </div>
+
+                <div class="account-view-body">
+                    <div class="account-view-row">
+                        <label>Name</label>
+                        <span id="accountViewName">-</span>
+                    </div>
+                    <div class="account-view-row">
+                        <label>Email</label>
+                        <span id="accountViewEmail">-</span>
+                    </div>
+                    <div class="account-view-row">
+                        <label>Phone Number</label>
+                        <span id="accountViewPhone">-</span>
+                    </div>
+                    <div class="account-view-row">
+                        <label>Last Entered</label>
+                        <span id="accountViewLastEntered">-</span>
+                    </div>
+                    <div class="account-view-row" id="accountViewEmployeeRoleRow" style="display:none;">
+                        <label>Employee Role</label>
+                        <span id="accountViewEmployeeRole">-</span>
+                    </div>
+                </div>
+            </article>
+        </div>
     </section>
 </article>
 
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const root = document.querySelector('[data-account-tab]');
-        if (!root) {
-            return;
-        }
-
-        const listEl = document.querySelector('#accountList');
-        const searchInput = document.querySelector('#accountSearchInput');
-        const roleFilter = document.querySelector('#accountRoleFilter');
-        const addBtn = document.querySelector('#accountAddBtn');
-        const createModal = document.querySelector('#accountCreateModal');
-        const createForm = document.querySelector('#accountCreateForm');
-        const createCloseBtn = document.querySelector('#accountCreateClose');
-        const createCancelBtn = document.querySelector('#accountCreateCancel');
-        const createFirstNameInput = document.querySelector('#accountCreateFirstName');
-        const createLastNameInput = document.querySelector('#accountCreateLastName');
-        const createPhoneInput = document.querySelector('#accountCreatePhone');
-        const createPasswordInput = document.querySelector('#accountCreatePassword');
-        const createConfirmPasswordInput = document.querySelector('#accountCreateConfirmPassword');
-        const createPasswordToggle = document.querySelector('#accountCreatePasswordToggle');
-        const createConfirmPasswordToggle = document.querySelector('#accountCreateConfirmPasswordToggle');
-        const createRoleInput = document.querySelector('#accountCreateRole');
-        const employeeRoleField = document.querySelector('#accountEmployeeRoleField');
-        const employeeRoleOtherField = document.querySelector('#accountEmployeeRoleOtherField');
-        const employeeRoleSelectInput = document.querySelector('#accountCreateEmployeeRole');
-        const employeeRoleOtherInput = document.querySelector('#accountCreateEmployeeRoleOther');
-        const createEmailInput = document.querySelector('#accountCreateEmail');
-        const modalTitle = document.querySelector('#accountModalTitle');
-        const modalSubtitle = document.querySelector('#accountModalSubtitle');
-        const saveBtn = document.querySelector('#accountSaveBtn');
-        const accountsStorageKey = 'printopiaAccountsV1';
-
-        let editAccountId = null;
-        let modalMode = 'create';
-
-        const seedAccounts = [
-            {
-                id: 1,
-                firstName: 'John',
-                lastName: 'Smith',
-                name: 'John Smith',
-                role: 'employee',
-                employeeRole: 'operator',
-                email: 'john.smith@printopia.test',
-                phone: '0917-111-0001',
-                details: 'john.smith@printopia.test | Role: operator | Date Joined: 03-20-2026'
-            },
-            {
-                id: 2,
-                firstName: 'Maria',
-                lastName: 'Garcia',
-                name: 'Maria Garcia',
-                role: 'employee',
-                employeeRole: 'designer',
-                email: 'maria.garcia@printopia.test',
-                phone: '0917-222-0002',
-                details: 'maria.garcia@printopia.test | Role: designer | Date Joined: 02-10-2026'
-            },
-            {
-                id: 3,
-                firstName: 'James',
-                lastName: 'Wilson',
-                name: 'James Wilson',
-                role: 'employee',
-                employeeRole: 'quality-control',
-                email: 'james.wilson@printopia.test',
-                phone: '0917-333-0003',
-                details: 'james.wilson@printopia.test | Role: quality-control | Date Joined: 02-14-2026'
-            },
-            {
-                id: 4,
-                firstName: 'Emily',
-                lastName: 'Chen',
-                name: 'Emily Chen',
-                role: 'employee',
-                employeeRole: 'production-manager',
-                email: 'emily.chen@printopia.test',
-                phone: '0917-444-0004',
-                details: 'emily.chen@printopia.test | Role: production-manager | Date Joined: 02-18-2026'
-            },
-            {
-                id: 5,
-                firstName: 'Michael',
-                lastName: 'Brown',
-                name: 'Michael Brown',
-                role: 'employee',
-                employeeRole: 'finishing-specialist',
-                email: 'michael.brown@printopia.test',
-                phone: '0917-555-0005',
-                details: 'michael.brown@printopia.test | Role: finishing-specialist | Date Joined: 02-21-2026'
-            },
-            {
-                id: 6,
-                firstName: 'Sarah',
-                lastName: 'Davis',
-                name: 'Sarah Davis',
-                role: 'employee',
-                employeeRole: 'customer-service',
-                email: 'sarah.davis@printopia.test',
-                phone: '0917-666-0006',
-                details: 'sarah.davis@printopia.test | Role: customer-service | Date Joined: 02-25-2026'
-            }
-        ];
-
-        const loadAccounts = () => {
-            try {
-                const raw = JSON.parse(localStorage.getItem(accountsStorageKey) || '[]');
-                if (Array.isArray(raw) && raw.length) {
-                    const merged = [...raw];
-                    const seen = new Set(
-                        raw.map((account) => String(account?.email || account?.name || '').trim().toLowerCase()).filter(Boolean)
-                    );
-
-                    seedAccounts.forEach((seedAccount) => {
-                        const seedKey = String(seedAccount?.email || seedAccount?.name || '').trim().toLowerCase();
-                        if (!seedKey || seen.has(seedKey)) {
-                            return;
-                        }
-
-                        merged.push(seedAccount);
-                        seen.add(seedKey);
-                    });
-
-                    if (merged.length !== raw.length) {
-                        localStorage.setItem(accountsStorageKey, JSON.stringify(merged));
-                        document.dispatchEvent(new CustomEvent('printopia:accounts-updated', { detail: merged }));
-                    }
-
-                    return merged;
-                }
-            } catch (error) {
-                // Fall back to seed data if storage is invalid.
-            }
-
-            return [...seedAccounts];
-        };
-
-        const saveAccounts = () => {
-            localStorage.setItem(accountsStorageKey, JSON.stringify(accounts));
-            document.dispatchEvent(new CustomEvent('printopia:accounts-updated', { detail: accounts }));
-        };
-
-        let accounts = loadAccounts();
-
-        const updateEmployeeRoleVisibility = () => {
-            const isEmployee = createRoleInput?.value === 'employee';
-            const roleSelection = (employeeRoleSelectInput?.value || '').trim();
-            const isOtherRole = isEmployee && roleSelection === 'others';
-
-            if (employeeRoleField) {
-                employeeRoleField.style.display = isEmployee ? '' : 'none';
-            }
-            if (employeeRoleOtherField) {
-                employeeRoleOtherField.style.display = isOtherRole ? '' : 'none';
-            }
-
-            if (employeeRoleSelectInput) {
-                employeeRoleSelectInput.required = isEmployee;
-            }
-            if (employeeRoleOtherInput) {
-                employeeRoleOtherInput.required = isOtherRole;
-                if (!isOtherRole) {
-                    employeeRoleOtherInput.value = '';
-                }
-            }
-        };
-
-        const setModalContext = (mode, account = null) => {
-            modalMode = mode;
-            editAccountId = account ? account.id : null;
-
-            if (modalTitle) {
-                modalTitle.textContent = mode === 'edit' ? 'Update Account' : 'Create Account';
-            }
-
-            if (modalSubtitle) {
-                modalSubtitle.textContent = mode === 'edit'
-                    ? 'Review the account details below, then update and save changes.'
-                    : 'Choose a user or employee account type before saving.';
-            }
-
-            if (saveBtn) {
-                saveBtn.textContent = mode === 'edit' ? 'Update Account →' : 'Create Account →';
-                saveBtn.classList.toggle('update-mode', mode === 'edit');
-            }
-        };
-
-        const fillModal = (account) => {
-            const [firstName = '', lastName = ''] = String(account?.name || '').split(' ');
-            const email = account?.email || '';
-            const phone = account?.phone || '';
-
-            if (createFirstNameInput) createFirstNameInput.value = firstName;
-            if (createLastNameInput) createLastNameInput.value = lastName || '';
-            if (createEmailInput) createEmailInput.value = email;
-            if (createPhoneInput) createPhoneInput.value = phone;
-            if (createRoleInput) createRoleInput.value = account?.role || 'user';
-            if (employeeRoleSelectInput) {
-                const incomingEmployeeRole = String(account?.employeeRole || '').trim();
-                if (incomingEmployeeRole && ['production', 'designer', 'operator', 'quality-control'].includes(incomingEmployeeRole)) {
-                    employeeRoleSelectInput.value = incomingEmployeeRole;
-                    if (employeeRoleOtherInput) {
-                        employeeRoleOtherInput.value = '';
-                    }
-                } else if (incomingEmployeeRole) {
-                    employeeRoleSelectInput.value = 'others';
-                    if (employeeRoleOtherInput) {
-                        employeeRoleOtherInput.value = incomingEmployeeRole;
-                    }
-                } else {
-                    employeeRoleSelectInput.value = '';
-                    if (employeeRoleOtherInput) {
-                        employeeRoleOtherInput.value = '';
-                    }
-                }
-            }
-            if (createPasswordInput) createPasswordInput.value = '';
-            if (createConfirmPasswordInput) createConfirmPasswordInput.value = '';
-            updateEmployeeRoleVisibility();
-        };
-
-        const setModalOpen = (isOpen) => {
-            if (!createModal) {
-                return;
-            }
-
-            createModal.classList.toggle('show', isOpen);
-            createModal.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
-
-            if (isOpen) {
-                setTimeout(() => createFirstNameInput?.focus(), 0);
-            }
-        };
-
-        const escapeHtml = (value) => String(value)
-            .replaceAll('&', '&amp;')
-            .replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;')
-            .replaceAll('"', '&quot;')
-            .replaceAll("'", '&#39;');
-
-        const render = () => {
-            const query = (searchInput.value || '').trim().toLowerCase();
-            const selectedRole = roleFilter.value;
-
-            const filtered = accounts.filter((account) => {
-                const matchesQuery = !query ||
-                    account.name.toLowerCase().includes(query) ||
-                    account.details.toLowerCase().includes(query);
-                const matchesRole = selectedRole === 'all' || account.role === selectedRole;
-                return matchesQuery && matchesRole;
-            });
-
-            if (!filtered.length) {
-                listEl.innerHTML = '<div class="account-empty">No account matched your filters.</div>';
-                return;
-            }
-
-            listEl.innerHTML = filtered.map((account) => `
-                <article class="account-item" data-id="${account.id}" data-open-account="${account.id}" tabindex="0" role="button" aria-label="View or edit ${escapeHtml(account.name)}">
-                    <div>
-                        <strong>${escapeHtml(account.name)}</strong>
-                        <p>${escapeHtml(account.details)}</p>
-                    </div>
-                    <span class="account-role ${escapeHtml(account.role)}">${escapeHtml(account.role)}</span>
-                    <button type="button" class="account-edit-btn" data-edit-id="${account.id}" title="Edit account">✎</button>
-                </article>
-            `).join('');
-        };
-
-        addBtn.addEventListener('click', () => {
-            createForm?.reset();
-            if (createRoleInput) {
-                createRoleInput.value = 'user';
-            }
-            if (employeeRoleSelectInput) {
-                employeeRoleSelectInput.value = '';
-            }
-            if (employeeRoleOtherInput) {
-                employeeRoleOtherInput.value = '';
-            }
-            setModalContext('create');
-            updateEmployeeRoleVisibility();
-            setModalOpen(true);
-        });
-
-        createRoleInput?.addEventListener('change', updateEmployeeRoleVisibility);
-        employeeRoleSelectInput?.addEventListener('change', updateEmployeeRoleVisibility);
-
-        createCloseBtn?.addEventListener('click', () => setModalOpen(false));
-        createCancelBtn?.addEventListener('click', () => setModalOpen(false));
-
-        createModal?.addEventListener('click', (event) => {
-            if (event.target === createModal) {
-                setModalOpen(false);
-            }
-        });
-
-        createForm?.addEventListener('submit', (event) => {
-            event.preventDefault();
-
-            const firstName = (createFirstNameInput?.value || '').trim();
-            const lastName = (createLastNameInput?.value || '').trim();
-            const role = (createRoleInput?.value || 'user').trim();
-            const email = (createEmailInput?.value || '').trim();
-            const phone = (createPhoneInput?.value || '').trim();
-            const employeeRoleSelection = (employeeRoleSelectInput?.value || '').trim();
-            const employeeRoleOther = (employeeRoleOtherInput?.value || '').trim();
-            const password = createPasswordInput?.value || '';
-            const confirmPassword = createConfirmPasswordInput?.value || '';
-
-            if (!firstName || !lastName || !email || !phone || !password || !confirmPassword) {
-                return;
-            }
-
-            let employeeRole = '';
-            if (role === 'employee') {
-                if (!employeeRoleSelection) {
-                    window.alert('Please select an employee role.');
-                    return;
-                }
-
-                if (employeeRoleSelection === 'others') {
-                    if (!employeeRoleOther) {
-                        window.alert('Please specify the employee role.');
-                        return;
-                    }
-                    employeeRole = employeeRoleOther;
-                } else {
-                    employeeRole = employeeRoleSelection;
-                }
-            }
-
-            if (password !== confirmPassword) {
-                window.alert('Passwords do not match.');
-                return;
-            }
-
-            const joined = new Date().toLocaleDateString('en-CA');
-            const name = `${firstName} ${lastName}`.trim();
-            const roleDetails = role === 'employee' && employeeRole ? ` | Role: ${employeeRole}` : '';
-            const details = `${email}${roleDetails} | Date Joined: ${joined}`;
-
-            if (modalMode === 'edit' && editAccountId !== null) {
-                accounts = accounts.map((account) => {
-                    if (account.id !== editAccountId) {
-                        return account;
-                    }
-
-                    return {
-                        ...account,
-                        firstName,
-                        lastName,
-                        name,
-                        role,
-                        employeeRole,
-                        email,
-                        phone,
-                        details,
-                    };
-                });
-            } else {
-                const nextId = accounts.length ? Math.max(...accounts.map((a) => a.id)) + 1 : 1;
-                accounts = [{ id: nextId, firstName, lastName, name, role, employeeRole, email, phone, details }, ...accounts];
-            }
-
-            saveAccounts();
-
-            const hciDetail = {
-                action: modalMode === 'edit' ? 'update_account' : 'create_account',
-                source: 'admin-account-tab',
-                timestamp: new Date().toISOString(),
-                payload: {
-                    accountId: editAccountId,
-                    name,
-                    role,
-                    employeeRole,
-                    email,
-                    phone,
-                }
-            };
-
-            document.dispatchEvent(new CustomEvent('hci:interaction', { detail: hciDetail }));
-            if (window.parent && window.parent !== window) {
-                window.parent.postMessage({ type: 'hci:interaction', detail: hciDetail }, '*');
-            }
-
-            setModalOpen(false);
-            render();
-        });
-
-        const togglePasswordVisibility = (input) => {
-            if (!input) {
-                return;
-            }
-
-            input.type = input.type === 'password' ? 'text' : 'password';
-        };
-
-        createPasswordToggle?.addEventListener('click', () => togglePasswordVisibility(createPasswordInput));
-        createConfirmPasswordToggle?.addEventListener('click', () => togglePasswordVisibility(createConfirmPasswordInput));
-
-        const openAccountFromTarget = (target) => {
-            const row = target.closest('[data-open-account]');
-            if (!row) {
-                return;
-            }
-
-            const accountId = row.getAttribute('data-open-account');
-            const account = accounts.find((item) => String(item.id) === accountId);
-            if (!account) {
-                return;
-            }
-
-            setModalContext('edit', account);
-            fillModal(account);
-            setModalOpen(true);
-        };
-
-        listEl.addEventListener('click', (event) => {
-            const target = event.target;
-            if (!(target instanceof HTMLElement)) {
-                return;
-            }
-
-            const editId = target.getAttribute('data-edit-id');
-            if (editId) {
-                const account = accounts.find((item) => String(item.id) === editId);
-                if (account) {
-                    setModalContext('edit', account);
-                    fillModal(account);
-                    setModalOpen(true);
-                }
-                return;
-            }
-
-            openAccountFromTarget(target);
-        });
-
-        listEl.addEventListener('keydown', (event) => {
-            if (!(event.target instanceof HTMLElement)) {
-                return;
-            }
-
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                openAccountFromTarget(event.target);
-            }
-        });
-
-        searchInput.addEventListener('input', render);
-        roleFilter.addEventListener('change', render);
-
-        if (!localStorage.getItem(accountsStorageKey)) {
-            saveAccounts();
-        }
-
-        render();
-    });
-</script>
+<?php include APPPATH . 'Controllers/admin_function/account_function.php'; ?>

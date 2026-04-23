@@ -1,3 +1,5 @@
+<script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
+
 <style>
     .gallery-tab {
         background: #ffffff;
@@ -46,10 +48,54 @@
         border-radius: 10px;
         padding: 10px;
         display: grid;
-        grid-template-columns: minmax(220px, 1.35fr) minmax(150px, 0.9fr) minmax(130px, 0.8fr) auto auto;
+        grid-template-columns: minmax(220px, 1.2fr) minmax(170px, 0.75fr) minmax(160px, 0.75fr);
         gap: 10px;
         margin-bottom: 14px;
         background: #fffdfd;
+        align-items: start;
+    }
+
+    .gallery-upload-row {
+        border: 1px solid #f0c9c9;
+        border-radius: 10px;
+        padding: 10px;
+        display: grid;
+        gap: 8px;
+        background: #fffdfd;
+        margin-bottom: 14px;
+    }
+
+    .gallery-upload-config {
+        border: 1px solid #d1daeb;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 8px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+        gap: 8px;
+        align-items: center;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .gallery-upload-config .gallery-field {
+        min-height: 36px;
+        border-color: #d9e1ef;
+        padding: 0 10px;
+    }
+
+    .gallery-labeled-field {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .gallery-labeled-field label {
+        font-size: 0.72rem;
+        font-weight: 800;
+        color: #5a6b8f;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
     }
 
     .gallery-field {
@@ -101,6 +147,18 @@
         color: #1a588f;
     }
 
+    .gallery-folder-hint {
+        border: 1px solid #d4deef;
+        border-radius: 8px;
+        background: #f4f7fd;
+        color: #3f5380;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 8px 10px;
+        line-height: 1.25;
+        word-break: break-word;
+    }
+
     .gallery-upload-btn {
         border: 1px solid #7f1d1d;
         color: #ffffff;
@@ -111,8 +169,15 @@
         font-family: inherit;
         font-size: 0.86rem;
         font-weight: 700;
-        cursor: not-allowed;
-        opacity: 0.95;
+        cursor: pointer;
+        white-space: nowrap;
+        align-self: stretch;
+        min-width: 126px;
+    }
+
+    .gallery-field select,
+    .gallery-field input {
+        min-width: 0;
     }
 
     .gallery-grid {
@@ -126,70 +191,128 @@
     }
 
     .gallery-card {
-        border: 1px solid #d8e1f1;
-        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        height: 100%; 
         background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
         overflow: hidden;
-        box-shadow: 0 8px 16px rgba(16, 34, 79, 0.06);
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-        min-height: 330px;
+        transition: all 0.2s ease;
     }
 
+    .gallery-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .gallery-card:hover .gallery-thumb {
+        transform: scale(1.05); /* Slight zoom effect on hover */
+    }
+
+    /* The Frame: Forces a uniform square area for all items */
+    .gallery-thumb-wrapper {
+        width: 100%;
+        aspect-ratio: 1 / 1; /* Keeps it square */
+        background-color: #f8fafc; /* Professional light neutral background */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    /* The Image: Proportional fitting */
     .gallery-thumb {
         width: 100%;
+        height: 100%;
+        object-fit: contain; /* Shows the WHOLE image without cropping */
+        padding: 12px;       /* Prevents the design from touching the edges */
+        transition: transform 0.3s ease;
+    }
+
+    .gallery-thumb-file {
+        width: 100%;
         aspect-ratio: 4 / 3;
-        object-fit: cover;
-        display: block;
+        display: grid;
+        place-items: center;
         border-bottom: 1px solid #e4eaf5;
-        background: #f3f6fc;
+        background: linear-gradient(180deg, #eef2f9 0%, #e2e9f6 100%);
+        color: #546b98;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .gallery-thumb, .gallery-thumb-file {
+        width: 100%;
+        aspect-ratio: 16 / 10; /* Better cinematic ratio */
+        object-fit: cover;
+        background: #f8fafc;
+        border-bottom: 1px solid #f0f3f9;
     }
 
     .gallery-card-body {
-        padding: 10px 12px;
-        display: grid;
-        gap: 8px;
+        padding: 12px;
+        flex-grow: 1; /* Pushes the button to the bottom */
     }
 
     .gallery-card h4 {
-        margin: 0;
-        color: #1d2e59;
-        font-size: 0.96rem;
+        margin: 0 0 8px 0;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1a202c;
+        word-break: break-word;
     }
 
+    /* 4. Modern Badge/Pill Style */
     .gallery-meta {
         display: flex;
-        align-items: center;
-        gap: 6px;
+        gap: 4px;
         flex-wrap: wrap;
+        margin-top: auto; /* Aligns pills above the button */
     }
 
     .gallery-pill {
-        border: 1px solid #cfd8ea;
-        border-radius: 999px;
-        padding: 3px 8px;
-        color: #4b5d84;
-        font-size: 0.74rem;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        padding: 2px 6px;
+        color: #475569;
+        font-size: 0.65rem;
         font-weight: 700;
-        line-height: 1;
-        background: #f6f8fc;
+        text-transform: uppercase;
     }
 
+    /* Folders get a specific color */
+    .gallery-pill.folder-pill {
+        background: #fff7ed;
+        border-color: #ffedd5;
+        color: #9a3412;
+    }
+
+    /* Footer & Button */
     .gallery-card-footer {
         padding: 0 12px 12px;
     }
 
     .gallery-view-btn {
         width: 100%;
-        min-height: 38px;
-        border: 1px solid #7f1d1d;
-        border-radius: 10px;
-        background: linear-gradient(180deg, #8f1d1d 0%, #6f1414 100%);
+        height: 36px;
+        border: none;
+        border-radius: 8px;
+        background: #8f1d1d;
         color: #ffffff;
-        font-family: inherit;
-        font-size: 0.84rem;
+        font-size: 0.8rem;
         font-weight: 700;
         cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+    }
+
+    .gallery-view-btn:hover {
+        background: #6f1414;
     }
 
     .gallery-empty {
@@ -199,6 +322,186 @@
         text-align: center;
         color: #607092;
         background: #f9fbff;
+        grid-column: 1 / -1;
+    }
+
+    .gallery-preview-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 17, 34, 0.62);
+        z-index: 10020;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+    }
+
+    .gallery-preview-card {
+        width: min(1040px, 100%);
+        max-height: calc(100vh - 36px);
+        background: #ffffff;
+        border-radius: 14px;
+        border: 1px solid #d6dfed;
+        box-shadow: 0 22px 34px rgba(10, 20, 48, 0.25);
+        display: grid;
+        grid-template-rows: auto 1fr;
+        overflow: hidden;
+    }
+
+    .gallery-preview-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1px solid #e2eaf8;
+        padding: 10px 14px;
+    }
+
+    .gallery-preview-title {
+        min-width: 0;
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: #1d2e59;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .gallery-preview-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .gallery-preview-open {
+        border: 1px solid #c4d0ea;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #39527f;
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .gallery-preview-close {
+        width: 32px;
+        height: 32px;
+        border: 1px solid #d9e2f1;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #40567f;
+        font-size: 1.05rem;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .gallery-preview-body {
+        background: #f4f7fd;
+        overflow: auto;
+        padding: 12px;
+    }
+
+    .gallery-preview-body img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 10px;
+        border: 1px solid #dbe3f2;
+        background: #fff;
+    }
+
+    .gallery-preview-body iframe {
+        width: 100%;
+        min-height: 72vh;
+        border: 1px solid #dbe3f2;
+        border-radius: 10px;
+        background: #fff;
+    }
+
+    .gallery-preview-file-fallback {
+        border: 1px dashed #cfdaf0;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #4b628f;
+        font-weight: 700;
+        text-align: center;
+        padding: 32px 12px;
+    }
+
+    .gallery-folder-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+    }
+
+    .gallery-folder-item {
+        border: 1px solid #dbe3f2;
+        border-radius: 10px;
+        background: #ffffff;
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+    }
+
+    .gallery-folder-item.active {
+        border-color: #8f1d1d;
+        box-shadow: 0 0 0 2px rgba(143, 29, 29, 0.1);
+    }
+
+    .gallery-folder-thumb {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        display: block;
+        background: #f3f6fc;
+        border-bottom: 1px solid #e4eaf5;
+    }
+
+    .gallery-folder-file {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        display: grid;
+        place-items: center;
+        color: #546b98;
+        font-size: 0.95rem;
+        font-weight: 800;
+        background: linear-gradient(180deg, #eef2f9 0%, #e2e9f6 100%);
+        border-bottom: 1px solid #e4eaf5;
+    }
+
+    .gallery-folder-meta {
+        padding: 10px;
+        display: grid;
+        gap: 6px;
+    }
+
+    .gallery-folder-name {
+        font-size: 0.85rem;
+        color: #1d2e59;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .gallery-folder-open {
+        border-top: 1px solid #e8eef9;
+        padding: 8px 10px;
+    }
+
+    .gallery-folder-open a {
+        display: block;
+        text-align: center;
+        border: 1px solid #c4d0ea;
+        border-radius: 8px;
+        color: #39527f;
+        text-decoration: none;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 6px 8px;
+        background: #fff;
     }
 
     .gallery-pagination {
@@ -238,35 +541,96 @@
         pointer-events: none;
     }
 
-    @media (max-width: 1180px) {
-        .gallery-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
+    /* --- List Mode Layout --- */
+    /* 1. Change the grid to a vertical stack of rows */
+    #galleryCardGrid.list-mode {
+        display: flex;
+        flex-direction: column;
+        gap: 8px; /* Tighter gap for list view */
+    }
 
-        .gallery-metrics {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
+    /* 2. Redefine the card as a horizontal row */
+    #galleryCardGrid.list-mode .gallery-card {
+        flex-direction: row;
+        height: 80px; /* Consistent row height */
+        align-items: center;
+        padding-right: 15px;
+        border-radius: 8px;
+    }
+
+    /* 3. Shrink the thumbnail area */
+    #galleryCardGrid.list-mode .gallery-thumb-wrapper {
+        width: 80px;  /* Match height for a square thumb */
+        height: 80px;
+        aspect-ratio: 1 / 1;
+        flex-shrink: 0;
+        border-bottom: none;
+        border-right: 1px solid #edf2f7;
+    }
+
+    /* 4. Adjust the image inside the small thumb */
+    #galleryCardGrid.list-mode .gallery-thumb {
+        padding: 6px; /* Less padding since it's smaller */
+    }
+
+    /* 5. Align Body Content horizontally */
+    #galleryCardGrid.list-mode .gallery-card-body {
+        display: flex;
+        flex-direction: row; /* Horizontal layout */
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        flex: 1;
+        gap: 15px;
+    }
+
+    /* 6. Typography adjustments */
+    #galleryCardGrid.list-mode .gallery-card h4 {
+        margin: 0;
+        font-size: 0.95rem;
+        flex: 2; /* Allows title to take more space */
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #galleryCardGrid.list-mode .gallery-meta {
+        flex: 1;
+        justify-content: flex-start;
+        margin: 0;
+    }
+
+    /* 7. Footer/Button adjustment */
+    #galleryCardGrid.list-mode .gallery-card-footer {
+        padding: 0;
+        margin: 0;
+    }
+
+    #galleryCardGrid.list-mode .gallery-view-btn {
+        width: auto;
+        padding: 6px 16px;
+        height: 34px;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 1180px) {
+        .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .gallery-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 900px) {
-        .gallery-toolbar {
-            grid-template-columns: 1fr;
-        }
-
-        .gallery-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
+        .gallery-toolbar { grid-template-columns: 1fr; }
+        .gallery-upload-config { grid-template-columns: 1fr; }
+        .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 620px) {
-        .gallery-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .gallery-metrics {
-            grid-template-columns: 1fr;
-        }
+        .gallery-grid { grid-template-columns: 1fr; }
+        .gallery-metrics { grid-template-columns: 1fr; }
     }
+
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 </style>
 
 <article class="content-section" id="gallery-management">
@@ -281,7 +645,7 @@
                 <div class="gallery-metric-value" id="galleryMetricStorage">0</div>
             </article>
             <article class="gallery-metric">
-                <div class="gallery-metric-top"><span>Categories</span><span>🗂</span></div>
+                <div class="gallery-metric-top"><span>Folders</span><span>🗂</span></div>
                 <div class="gallery-metric-value" id="galleryMetricCategories">0</div>
             </article>
             <article class="gallery-metric">
@@ -292,232 +656,67 @@
 
         <div class="gallery-toolbar">
             <div class="gallery-field">🔍 <input id="gallerySearchInput" type="text" placeholder="Search images by title or user folder"></div>
-            <div class="gallery-field">▾ <select id="galleryCategoryFilter"><option value="all">All Categories</option></select></div>
+            <div class="gallery-field">▾ <select id="galleryCategoryFilter"><option value="all">All Folders</option></select></div>
             <div class="gallery-field">▾ <select id="galleryTypeFilter"><option value="all">All Files</option></select></div>
-            <div class="gallery-view-toggle">
-                <button type="button" id="galleryGridViewBtn" class="active">▦ Grid</button>
-                <button type="button" id="galleryListViewBtn">▤ List</button>
+        </div>
+
+        <div class="gallery-upload-row">
+            <div class="gallery-upload-config">
+                <div class="gallery-labeled-field">
+                    <label for="galleryFolderConvention">Folder Rule</label>
+                    <div class="gallery-field">🧭 <select id="galleryFolderConvention">
+                <option value="manual">Manual Path</option>
+                <option value="client-month" selected>Client + Month</option>
+                <option value="project-month">Project + Month</option>
+                <option value="batch-day">Batch + Day</option>
+                    </select></div>
+                </div>
+                <div class="gallery-labeled-field">
+                    <label for="galleryUploadFolder">Target Folder</label>
+                    <div class="gallery-field">📁 <input id="galleryUploadFolder" type="text" value="" placeholder="Ex: admin_gallery/resources/customer"></div>
+                </div>
+                <button type="button" id="upload_widget_btn" class="gallery-upload-btn">⬆ Upload Images</button>
             </div>
-            <button type="button" class="gallery-upload-btn" title="User uploads are managed in user-side flow">⬆ Upload Images</button>
+            <div class="gallery-folder-hint" id="galleryFolderHint">Upload path: not set</div>
+        </div>
+
+        <div class="gallery-view-toggle" style="margin-bottom: 14px;">
+            <button type="button" id="galleryGridViewBtn" class="active">▦ Grid</button>
+            <button type="button" id="galleryListViewBtn">▤ List</button>
         </div>
 
         <div class="gallery-grid" id="galleryCardGrid"></div>
-
         <div class="gallery-pagination" id="galleryPagination" aria-label="Gallery pagination"></div>
     </section>
 </article>
 
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const galleryRoot = document.querySelector('[data-gallery-tab]');
-        if (!galleryRoot) {
-            return;
-        }
+<div id="galleryPreviewModal" class="gallery-preview-modal" role="dialog" aria-modal="true" aria-labelledby="galleryPreviewTitle">
+    <div class="gallery-preview-card">
+        <div class="gallery-preview-head">
+            <div id="galleryPreviewTitle" class="gallery-preview-title">Preview</div>
+            <div class="gallery-preview-actions">
+                <a id="galleryPreviewOpenLink" class="gallery-preview-open" href="#" target="_blank" rel="noopener noreferrer">Open New Tab</a>
+                <button type="button" id="galleryPreviewCloseBtn" class="gallery-preview-close" aria-label="Close preview">×</button>
+            </div>
+        </div>
+        <div id="galleryPreviewBody" class="gallery-preview-body"></div>
+    </div>
+</div>
 
-        const endpoint = '<?= base_url('admin/gallery/files'); ?>';
-        const searchInput = document.querySelector('#gallerySearchInput');
-        const categoryFilter = document.querySelector('#galleryCategoryFilter');
-        const typeFilter = document.querySelector('#galleryTypeFilter');
-        const grid = document.querySelector('#galleryCardGrid');
-        const gridBtn = document.querySelector('#galleryGridViewBtn');
-        const listBtn = document.querySelector('#galleryListViewBtn');
-        const pagination = document.querySelector('#galleryPagination');
-        const metricTotal = document.querySelector('#galleryMetricTotal');
-        const metricStorage = document.querySelector('#galleryMetricStorage');
-        const metricCategories = document.querySelector('#galleryMetricCategories');
-        const metricMonth = document.querySelector('#galleryMetricMonth');
+<div id="deleteModal" style="display:none; position:fixed; z-index:100000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+    <div style="background:white; padding:24px; border-radius:14px; width:90%; max-width:400px; text-align:center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+        <div id="modalIcon" style="font-size:40px; margin-bottom:10px;">⚠️</div>
+        
+        <div id="deleteLoader" style="display:none; margin: 10px auto; border: 4px solid #f3f3f3; border-top: 4px solid #dc3545; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite;"></div>
+        
+        <h3 id="deleteModalTitle" style="color:#1b2f61; margin-bottom:12px;">Delete Design?</h3>
+        <p id="deleteModalDesc" style="color:#5f6d8c; font-size:0.9rem; margin-bottom:24px;">This will permanently remove the design from your gallery.</p>
+        
+        <div id="modalActions" style="display:flex; gap:12px;">
+            <button onclick="closeDeleteModal()" style="flex:1; padding:10px; border:1px solid #d1daeb; border-radius:8px; background:white; cursor:pointer; font-weight:700;">Cancel</button>
+            <button id="confirmDeleteBtn" style="flex:1; padding:10px; border:none; border-radius:8px; background:#dc3545; color:white; cursor:pointer; font-weight:700;">Delete</button>
+        </div>
+    </div>
+</div>
 
-        const state = {
-            allFiles: [],
-            filtered: [],
-            page: 1,
-            perPage: 8,
-        };
-
-        const escapeHtml = (value) => String(value)
-            .replaceAll('&', '&amp;')
-            .replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;')
-            .replaceAll('"', '&quot;')
-            .replaceAll("'", '&#39;');
-
-        const formatStorageMB = (bytes) => (bytes / (1024 * 1024)).toFixed(2);
-
-        const buildCard = (file) => {
-            const safeTitle = escapeHtml(file.title || 'Untitled');
-            const safeCategory = escapeHtml(file.category || 'general');
-            const safeExt = escapeHtml(file.extension || 'FILE');
-            const safePreview = escapeHtml(file.previewUrl || '');
-
-            return `
-                <article class="gallery-card" data-title="${safeTitle}" data-category="${safeCategory}" data-type="${safeExt.toLowerCase()}">
-                    <img class="gallery-thumb" src="${safePreview}" alt="${safeTitle}">
-                    <div class="gallery-card-body">
-                        <h4>${safeTitle}</h4>
-                        <div class="gallery-meta">
-                            <span class="gallery-pill">${safeCategory}</span>
-                            <span class="gallery-pill">${safeExt}</span>
-                        </div>
-                    </div>
-                    <div class="gallery-card-footer">
-                        <a class="gallery-view-btn" href="${safePreview}" target="_blank" rel="noopener">View</a>
-                    </div>
-                </article>
-            `;
-        };
-
-        const renderPagination = () => {
-            const totalPages = Math.max(1, Math.ceil(state.filtered.length / state.perPage));
-            if (state.page > totalPages) {
-                state.page = totalPages;
-            }
-
-            const pages = [];
-            for (let i = 1; i <= totalPages; i++) {
-                if (i <= 3 || i > totalPages - 2 || Math.abs(i - state.page) <= 1) {
-                    pages.push(i);
-                }
-            }
-
-            const compactPages = [];
-            let prev = 0;
-            pages.forEach((p) => {
-                if (prev && p - prev > 1) {
-                    compactPages.push('...');
-                }
-                compactPages.push(p);
-                prev = p;
-            });
-
-            const previousDisabled = state.page <= 1 ? 'disabled' : '';
-            const nextDisabled = state.page >= totalPages ? 'disabled' : '';
-
-            pagination.innerHTML = `
-                <button type="button" class="gallery-nav ${previousDisabled}" data-page-nav="prev">Previous</button>
-                ${compactPages.map((page) => {
-                    if (page === '...') {
-                        return '<span>...</span>';
-                    }
-                    const active = page === state.page ? 'active' : '';
-                    return `<button type="button" class="gallery-page ${active}" data-page="${page}">${page}</button>`;
-                }).join('')}
-                <button type="button" class="gallery-nav ${nextDisabled}" data-page-nav="next">Next</button>
-            `;
-        };
-
-        const renderGrid = () => {
-            if (!state.filtered.length) {
-                grid.innerHTML = '<div class="gallery-empty">No user files found in writable/uploads. Add user uploads there (preferably by user folder) and reload this tab.</div>';
-                pagination.innerHTML = '';
-                return;
-            }
-
-            const start = (state.page - 1) * state.perPage;
-            const pageItems = state.filtered.slice(start, start + state.perPage);
-            grid.innerHTML = pageItems.map(buildCard).join('');
-            renderPagination();
-        };
-
-        const applyFilters = () => {
-            const query = (searchInput?.value || '').trim().toLowerCase();
-            const category = categoryFilter?.value || 'all';
-            const type = typeFilter?.value || 'all';
-
-            state.filtered = state.allFiles.filter((file) => {
-                const title = (file.title || '').toLowerCase();
-                const fileCategory = (file.category || '').toLowerCase();
-                const fileType = (file.extension || '').toLowerCase();
-
-                const matchesQuery = !query || title.includes(query) || fileCategory.includes(query);
-                const matchesCategory = category === 'all' || fileCategory === category;
-                const matchesType = type === 'all' || fileType === type;
-
-                return matchesQuery && matchesCategory && matchesType;
-            });
-
-            state.page = 1;
-            renderGrid();
-        };
-
-        const setViewMode = (mode) => {
-            const isGrid = mode === 'grid';
-            grid.classList.toggle('list-mode', !isGrid);
-            gridBtn.classList.toggle('active', isGrid);
-            listBtn.classList.toggle('active', !isGrid);
-        };
-
-        const fillFilterOptions = () => {
-            const categories = Array.from(new Set(state.allFiles.map((f) => (f.category || 'general').toLowerCase()))).sort();
-            const types = Array.from(new Set(state.allFiles.map((f) => (f.extension || '').toLowerCase()))).sort();
-
-            categoryFilter.innerHTML = '<option value="all">All Categories</option>' + categories
-                .map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`)
-                .join('');
-
-            typeFilter.innerHTML = '<option value="all">All Files</option>' + types
-                .map((type) => `<option value="${escapeHtml(type)}">${escapeHtml(type.toUpperCase())}</option>`)
-                .join('');
-        };
-
-        const loadGalleryFiles = async () => {
-            try {
-                const response = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
-                if (!response.ok) {
-                    throw new Error('Failed to fetch gallery files');
-                }
-
-                const payload = await response.json();
-                state.allFiles = Array.isArray(payload.files) ? payload.files : [];
-
-                const summary = payload.summary || {};
-                metricTotal.textContent = String(summary.totalImages || 0);
-                metricStorage.textContent = formatStorageMB(Number(summary.storageBytes || 0));
-                metricCategories.textContent = String(summary.categories || 0);
-                metricMonth.textContent = String(summary.thisMonth || 0);
-
-                fillFilterOptions();
-                applyFilters();
-            } catch (error) {
-                grid.innerHTML = '<div class="gallery-empty">Unable to load user files right now. Please try again.</div>';
-                pagination.innerHTML = '';
-            }
-        };
-
-        searchInput?.addEventListener('input', applyFilters);
-        categoryFilter?.addEventListener('change', applyFilters);
-        typeFilter?.addEventListener('change', applyFilters);
-
-        pagination?.addEventListener('click', (event) => {
-            const target = event.target;
-            if (!(target instanceof HTMLElement)) {
-                return;
-            }
-
-            const pageValue = target.getAttribute('data-page');
-            const navValue = target.getAttribute('data-page-nav');
-
-            const totalPages = Math.max(1, Math.ceil(state.filtered.length / state.perPage));
-
-            if (pageValue) {
-                state.page = Number(pageValue);
-                renderGrid();
-                return;
-            }
-
-            if (navValue === 'prev' && state.page > 1) {
-                state.page -= 1;
-                renderGrid();
-            }
-
-            if (navValue === 'next' && state.page < totalPages) {
-                state.page += 1;
-                renderGrid();
-            }
-        });
-
-        gridBtn?.addEventListener('click', () => setViewMode('grid'));
-        listBtn?.addEventListener('click', () => setViewMode('list'));
-
-        loadGalleryFiles();
-    });
-</script>
+<?php include APPPATH . 'Controllers/admin_function/gallery_function.php'; ?>

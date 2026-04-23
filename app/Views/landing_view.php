@@ -401,6 +401,179 @@
             font-size: 1.35rem;
             box-shadow: 0 10px 16px rgba(16, 34, 79, 0.2);
         }
+        /* Improved Chat UI */
+        .floating-popup {
+            position: fixed;
+            bottom: 90px;
+            right: 30px; /* Adjusted position */
+            width: 350px;
+            height: 500px; /* Fixed height for better look */
+            background: var(--white);
+            border-radius: 20px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(16, 34, 79, 0.1);
+            display: none; 
+            flex-direction: column;
+            z-index: 100;
+            overflow: hidden;
+            animation: rise-in 0.3s ease-out;
+        }
+
+        .popup-header {
+            background: var(--brand-navy);
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+        }
+
+        .popup-body {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #fdfdfd;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Chat Bubbles */
+        .msg {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .msg.admin {
+            align-self: flex-start;
+            background: #e9edf7;
+            color: var(--brand-navy);
+            border-bottom-left-radius: 2px;
+        }
+
+        .msg.user {
+            align-self: flex-end;
+            background: var(--brand-gold);
+            color: #10224f;
+            font-weight: 600;
+            border-bottom-right-radius: 2px;
+        }
+
+        .popup-footer {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #e0e4ec;
+            border-radius: 25px;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        #chat-input:focus {
+            border-color: var(--brand-gold);
+        }
+
+        #send-btn {
+            background: var(--brand-navy);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            transition: transform 0.2s;
+        }
+
+        #send-btn:hover {
+            transform: scale(1.1);
+            background: #1a357a;
+        }
+
+        /* Improved Call UI Specifics */
+        .call-ui .popup-body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: radial-gradient(circle at center, #ffffff 0%, #f0f2f5 100%);
+        }
+
+        .avatar-circle {
+            width: 100px;
+            height: 100px;
+            background: var(--brand-navy);
+            color: var(--brand-gold);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            box-shadow: 0 0 0 0 rgba(16, 34, 79, 0.2);
+            animation: pulse-border 2s infinite;
+        }
+
+        #call-label {
+            margin: 0;
+            font-size: 1.2rem;
+            color: var(--brand-navy);
+        }
+
+        #call-timer {
+            margin: 8px 0 0;
+            font-family: monospace;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        .call-actions {
+            justify-content: center;
+            padding: 25px;
+            gap: 30px;
+        }
+
+        .call-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .call-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(16, 34, 79, 0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(16, 34, 79, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 34, 79, 0); }
+        }
 
         .site-footer {
             margin-top: 48px;
@@ -652,14 +825,264 @@
     </main>
 
     <aside class="floating-actions" aria-label="Quick actions">
-        <a href="tel:+639224756841" aria-label="Call">☎</a>
+        <a href="javascript:void(0)" onclick="togglePopup('call-popup')" aria-label="Call">☎</a>
         <a href="<?= base_url('contact'); ?>" aria-label="Support">◔</a>
-        <a href="<?= base_url('contact'); ?>" aria-label="Chat">💬</a>
+        <a href="javascript:void(0)" onclick="togglePopup('chat-popup')" aria-label="Chat">💬</a>
     </aside>
 
     <?= view('include/foot_view'); ?>
     <script src="<?= base_url('hci-assist.js'); ?>"></script>
+
+    <div id="chat-popup" class="floating-popup">
+        <div class="popup-header">
+            <span>Chat Support</span>
+            <button onclick="togglePopup('chat-popup')" style="background:none; border:none; color:white; cursor:pointer; font-size:1.5rem;">&times;</button>
+        </div>
+        <div id="chat-messages" class="popup-body">
+            <div class="msg admin">Hello! How can we help you with your print order today?</div>
+        </div>
+        <div class="popup-footer">
+            <input type="text" id="chat-input" placeholder="Type your message...">
+            <button id="send-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="call-popup" class="floating-popup call-ui">
+        <div class="popup-header">
+            <span>Voice Call</span>
+            <button onclick="togglePopup('call-popup')" style="background:none; border:none; color:white; cursor:pointer; font-size:1.5rem;">&times;</button>
+        </div>
+        
+        <div class="popup-body">
+            <div class="avatar-circle">A</div>
+            <h4 id="call-label">Ready to call</h4>
+            <p id="call-timer">00:00</p>
+        </div>
+        
+        <div class="popup-footer call-actions">
+            <button id="start-call-btn" class="call-btn btn-success" title="Start Call">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+            </button>
+            
+            <button id="end-call-btn" class="call-btn btn-danger" title="End Call">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path><line x1="23" y1="1" x2="1" y2="23"></line></svg>
+            </button>
+        </div>
+        <audio id="remote-audio" autoplay playsinline></audio>
+    </div>
 </body>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    // 1. INITIALIZE SUPABASE
+    const SUPABASE_URL = 'https://minktbutnmxwcinfxwpa.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs'; // Paste the long string here
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // 2. TOGGLE POPUP FUNCTION
+    // We attach it to 'window' to ensure the HTML buttons can always "see" it
+    window.togglePopup = function(id) {
+        const popup = document.getElementById(id);
+        if (!popup) return;
+        
+        // Toggle between none and flex
+        if (popup.style.display === 'flex') {
+            popup.style.display = 'none';
+        } else {
+            // Close other popups first so they don't overlap
+            document.querySelectorAll('.floating-popup').forEach(p => p.style.display = 'none');
+            popup.style.display = 'flex';
+        }
+    };
+
+    // --- CHAT SYSTEM ---
+    const messageSubscription = supabaseClient
+        .channel('public:messages')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+            const msg = payload.new;
+            displayMessage(msg.content, msg.sender === 'user' ? 'user' : 'admin');
+        })
+        .subscribe();
+
+    function displayMessage(text, type) {
+        const chatMessages = document.getElementById('chat-messages');
+        if (!chatMessages) return;
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `msg ${type}`;
+        msgDiv.innerText = text;
+        chatMessages.appendChild(msgDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    const sendBtn = document.getElementById('send-btn');
+    if (sendBtn) {
+        sendBtn.onclick = async () => {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            
+            if (text !== "") {
+                const { error } = await supabaseClient
+                    .from('messages')
+                    .insert([{ content: text, sender: 'user' }]);
+                
+                if (error) console.error("Error sending message:", error);
+                input.value = "";
+            }
+        };
+    }
+
+    // Enter key support for chat 
+    const chatInput = document.getElementById('chat-input'); 
+        if (chatInput) { 
+            chatInput.addEventListener('keypress', (e) => { 
+            if (e.key === 'Enter') sendBtn.click(); 
+        }); 
+    }   
+     
+    let localStream;
+    let peerConnection;
+    let callId = null;
+    let pendingCandidates = [];
+
+    const rtcConfig = {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            {
+                urls: [
+                    'turn:openrelay.metered.ca:80',
+                    'turn:openrelay.metered.ca:443?transport=tcp'
+                ],
+                username: 'openrelayproject',
+                credential: 'openrelayproject'
+            }
+        ]
+    };
+
+    // START CALL
+    document.getElementById('start-call-btn').onclick = async () => {
+        try {
+            callId = Date.now().toString();
+            console.log("CALL START:", callId);
+
+            peerConnection = new RTCPeerConnection(rtcConfig);
+
+            // 🎤 GET MIC FIRST
+            localStream = await navigator.mediaDevices.getUserMedia({
+                audio: true
+            });
+
+            const track = localStream.getAudioTracks()[0];
+            track.enabled = true;
+
+            // 🔥 ADD TRACK FIRST
+            peerConnection.addTrack(track, localStream);
+
+            // 🔊 RECEIVE AUDIO
+            peerConnection.ontrack = (event) => {
+                console.log("USER RECEIVED AUDIO");
+
+                const audio = document.getElementById('remote-audio');
+                const stream = event.streams[0] || new MediaStream([event.track]);
+
+                audio.srcObject = stream;
+                audio.muted = false;
+                audio.volume = 1;
+
+                const play = () => audio.play().catch(() => {});
+                play();
+
+                setInterval(() => {
+                    if (audio.paused) play();
+                }, 1000);
+            };
+
+            // ICE
+            peerConnection.onicecandidate = (event) => {
+                if (!event.candidate) return;
+
+                supabaseClient.from('signaling').insert([{
+                    type: 'candidate',
+                    data: event.candidate,
+                    call_id: callId
+                }]);
+            };
+
+            // 🔥 CRITICAL DELAY (fixes silent audio)
+            await new Promise(r => setTimeout(r, 500));
+
+            // OFFER
+            const offer = await peerConnection.createOffer({
+                offerToReceiveAudio: true
+            });
+
+            await peerConnection.setLocalDescription(offer);
+
+            await supabaseClient.from('signaling').insert([{
+                type: 'offer',
+                data: {
+                    type: offer.type,
+                    sdp: offer.sdp
+                },
+                call_id: callId
+            }]);
+
+        } catch (err) {
+            console.error("CALL ERROR:", err);
+        }
+    };
+
+    // LISTEN FOR ANSWER
+    supabaseClient.channel('user-call')
+    .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'signaling'
+    }, async (payload) => {
+
+        const { type, data, call_id } = payload.new;
+        if (call_id !== callId) return;
+
+        if (type === 'answer') {
+            await peerConnection.setRemoteDescription(
+                new RTCSessionDescription(data)
+            );
+
+            for (const c of pendingCandidates) {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(c));
+            }
+            pendingCandidates = [];
+        }
+
+        if (type === 'candidate') {
+            if (!data) return;
+
+            if (peerConnection.remoteDescription) {
+                await peerConnection.addIceCandidate(new RTCIceCandidate(data));
+            } else {
+                pendingCandidates.push(data);
+            }
+        }
+    })
+    .subscribe();
+
+    // END CALL
+    document.getElementById('end-call-btn').onclick = async () => {
+        if (localStream) localStream.getTracks().forEach(t => t.stop());
+        if (peerConnection) peerConnection.close();
+
+        await supabaseClient.from('signaling')
+            .delete()
+            .eq('call_id', callId);
+    };
+
+    // 🔓 AUDIO UNLOCK
+    document.addEventListener('click', () => {
+        const a = document.getElementById('remote-audio');
+        if (a) a.play().catch(() => {});
+    }, { once: true });
+
+</script>
 </html>
-
-

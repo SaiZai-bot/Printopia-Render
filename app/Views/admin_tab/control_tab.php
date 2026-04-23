@@ -40,6 +40,23 @@
         font-size: 0.98rem;
     }
 
+    .control-panel-tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+
+    .control-panel-count {
+        color: #5f6d8b;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
     .control-list {
         display: grid;
         gap: 8px;
@@ -49,6 +66,65 @@
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
+        max-height: 280px;
+        overflow: auto;
+        padding-right: 2px;
+    }
+
+    .control-employee-tools {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 200px;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .control-search,
+    .control-select {
+        min-height: 34px;
+        border: 1px solid #cfd8ea;
+        border-radius: 10px;
+        padding: 0 10px;
+        font-family: inherit;
+        font-size: 0.84rem;
+        color: #2f3e64;
+        background: #ffffff;
+    }
+
+    .control-bulk-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .control-bulk-actions {
+        display: inline-flex;
+        gap: 6px;
+    }
+
+    .control-bulk-btn {
+        border: 1px solid #cfd8ea;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #314364;
+        font-family: inherit;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 4px 8px;
+        cursor: pointer;
+    }
+
+    .control-bulk-btn.enable {
+        border-color: #b7dfc8;
+        color: #0e7f42;
+        background: #f0fbf5;
+    }
+
+    .control-bulk-btn.disable {
+        border-color: #ebc2c2;
+        color: #8d2a2a;
+        background: #fff5f5;
     }
 
     .control-compact-item {
@@ -202,6 +278,14 @@
         .control-grid {
             grid-template-columns: 1fr;
         }
+
+        .control-employee-tools {
+            grid-template-columns: 1fr;
+        }
+
+        .control-role-grid {
+            grid-template-columns: 1fr;
+        }
     }
 </style>
 
@@ -213,16 +297,36 @@
         <div class="control-grid">
             <section class="control-panel">
                 <h4>Admin Features</h4>
+                <div class="control-panel-tools">
+                    <span class="control-panel-count" id="adminFeaturesCount">0/0 enabled</span>
+                    <div class="control-bulk-actions">
+                        <button type="button" class="control-bulk-btn enable" data-bulk-scope="adminSections" data-bulk-mode="enable">Enable All</button>
+                        <button type="button" class="control-bulk-btn disable" data-bulk-scope="adminSections" data-bulk-mode="disable">Disable All</button>
+                    </div>
+                </div>
                 <div class="control-list" id="adminControlsList"></div>
             </section>
 
             <section class="control-panel">
                 <h4>Admin Access by Employee</h4>
+                <div class="control-employee-tools">
+                    <input type="search" class="control-search" id="controlEmployeeSearch" placeholder="Search employee name or role">
+                    <select class="control-select" id="controlEmployeeRoleFilter">
+                        <option value="all">All roles</option>
+                    </select>
+                </div>
                 <div class="control-list" id="adminEmployeeAccessList"></div>
             </section>
 
             <section class="control-panel">
                 <h4>Employee Tab Access</h4>
+                <div class="control-panel-tools">
+                    <span class="control-panel-count" id="employeeTabsCount">0/0 enabled</span>
+                    <div class="control-bulk-actions">
+                        <button type="button" class="control-bulk-btn enable" data-bulk-scope="employeeTabs" data-bulk-mode="enable">Enable All</button>
+                        <button type="button" class="control-bulk-btn disable" data-bulk-scope="employeeTabs" data-bulk-mode="disable">Disable All</button>
+                    </div>
+                </div>
                 <div class="control-list" id="employeeControlsList"></div>
             </section>
 
@@ -240,235 +344,4 @@
     </section>
 </article>
 
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const root = document.querySelector('[data-control-tab]');
-        if (!root) return;
-
-        const controlSettingsKey = 'printopiaControlSettingsV1';
-        const accountsStorageKey = 'printopiaAccountsV1';
-        const adminList = document.querySelector('#adminControlsList');
-        const adminEmployeeList = document.querySelector('#adminEmployeeAccessList');
-        const employeeList = document.querySelector('#employeeControlsList');
-        const generalList = document.querySelector('#generalControlsList');
-        const statusMsg = document.querySelector('#controlStatusMsg');
-
-        const adminConfig = [
-            { key: 'notification-management', label: 'Notification' },
-            { key: 'calendar-management', label: 'Calendar' },
-            { key: 'gallery-management', label: 'Gallery Management' },
-            { key: 'order-management', label: 'Order Management' },
-            { key: 'inventory-management', label: 'Inventory Management' },
-            { key: 'account-management', label: 'Account Management' },
-            { key: 'task-management', label: 'Task Management' },
-            { key: 'discount-management', label: 'Discount' },
-            { key: 'control-management', label: 'Control Management' }
-        ];
-
-        const employeeConfig = [
-            { key: 'overview', label: 'Dashboard Overview' },
-            { key: 'tasks', label: 'Task Tab' },
-            { key: 'notifications', label: 'Notification Tab' }
-        ];
-
-        const normalize = (value) => String(value || '').trim().toLowerCase();
-
-        const getEmployeeAccounts = () => {
-            try {
-                const raw = JSON.parse(localStorage.getItem(accountsStorageKey) || '[]');
-                if (!Array.isArray(raw)) {
-                    return [];
-                }
-
-                return raw.filter((account) => normalize(account?.role) === 'employee');
-            } catch (error) {
-                return [];
-            }
-        };
-
-        const employeeNameKey = (value) => normalize(value).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
-
-        const getEmployeeOptionList = () => {
-            return getEmployeeAccounts().map((account) => ({
-                key: employeeNameKey(account?.name || ''),
-                label: account?.employeeRole ? `${account.name} (${account.employeeRole})` : account.name,
-            })).filter((item) => item.key);
-        };
-
-        const defaults = {
-            adminSections: Object.fromEntries(adminConfig.map(item => [item.key, true])),
-            adminEmployeeAccess: Object.fromEntries(adminConfig.map(item => [item.key, {}])),
-            employeeTabs: Object.fromEntries(employeeConfig.map(item => [item.key, true])),
-            generalSettings: {
-                employeeAutoRefreshEnabled: true,
-                employeeAutoRefreshIntervalSec: 30,
-            }
-        };
-
-        const loadSettings = () => {
-            try {
-                const raw = JSON.parse(localStorage.getItem(controlSettingsKey) || '{}');
-                const mergedEmployeeAccess = { ...defaults.adminEmployeeAccess };
-                Object.keys(mergedEmployeeAccess).forEach((sectionKey) => {
-                    mergedEmployeeAccess[sectionKey] = {
-                        ...defaults.adminEmployeeAccess[sectionKey],
-                        ...(raw?.adminEmployeeAccess?.[sectionKey] || {}),
-                    };
-                });
-
-                return {
-                    adminSections: { ...defaults.adminSections, ...(raw.adminSections || {}) },
-                    adminEmployeeAccess: mergedEmployeeAccess,
-                    employeeTabs: { ...defaults.employeeTabs, ...(raw.employeeTabs || {}) },
-                    generalSettings: { ...defaults.generalSettings, ...(raw.generalSettings || {}) },
-                };
-            } catch (error) {
-                return defaults;
-            }
-        };
-
-        const saveSettings = (settings) => {
-            localStorage.setItem(controlSettingsKey, JSON.stringify(settings));
-            document.dispatchEvent(new CustomEvent('printopia:controls-updated', { detail: settings }));
-            if (statusMsg) {
-                statusMsg.textContent = 'Saved at ' + new Date().toLocaleTimeString();
-            }
-        };
-
-        const renderSwitches = () => {
-            const settings = loadSettings();
-            const employeeOptions = getEmployeeOptionList();
-
-            adminList.innerHTML = adminConfig.map((item) => `
-                <label class="control-item">
-                    <span>${item.label}</span>
-                    <input type="checkbox" class="control-switch" data-scope="adminSections" data-key="${item.key}" ${settings.adminSections[item.key] ? 'checked' : ''}>
-                </label>
-            `).join('');
-
-            adminEmployeeList.innerHTML = adminConfig.map((item) => {
-                const accessMap = settings.adminEmployeeAccess[item.key] || {};
-                const isOpen = expandedAdminEmployeeSection === item.key;
-                return `
-                    <div class="control-compact-item ${isOpen ? 'open' : ''}">
-                        <button type="button" class="control-compact-toggle" data-admin-employee-toggle="${item.key}">
-                            <span>${item.label}</span>
-                            <span class="caret">▶</span>
-                        </button>
-                        <div class="control-compact-body">
-                            <p class="control-subhead">Assign to specific employees</p>
-                            <div class="control-role-grid">
-                                ${employeeOptions.map((employee) => `
-                                    <label class="control-role-item">
-                                        <span>${employee.label}</span>
-                                        <input type="checkbox" class="control-switch" data-scope="adminEmployeeAccess" data-key="${item.key}" data-employee-key="${employee.key}" ${accessMap[employee.key] ? 'checked' : ''}>
-                                    </label>
-                                `).join('')}
-                            </div>
-                            <div class="control-subhead">Only checked employees can access this admin tab.</div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            employeeList.innerHTML = employeeConfig.map((item) => `
-                <label class="control-item">
-                    <span>${item.label}</span>
-                    <input type="checkbox" class="control-switch" data-scope="employeeTabs" data-key="${item.key}" ${settings.employeeTabs[item.key] ? 'checked' : ''}>
-                </label>
-            `).join('');
-
-            const intervalValue = Number(settings.generalSettings.employeeAutoRefreshIntervalSec || 30);
-            generalList.innerHTML = `
-                <label class="control-item">
-                    <span>Employee Auto Refresh</span>
-                    <input type="checkbox" class="control-switch" data-scope="generalSettings" data-key="employeeAutoRefreshEnabled" ${settings.generalSettings.employeeAutoRefreshEnabled ? 'checked' : ''}>
-                </label>
-                <label class="control-item">
-                    <span>Employee Refresh Interval (sec)</span>
-                    <input type="number" class="control-input" data-scope="generalSettings" data-key="employeeAutoRefreshIntervalSec" min="10" max="300" step="5" value="${Number.isFinite(intervalValue) ? intervalValue : 30}">
-                </label>
-            `;
-        };
-
-        root.addEventListener('change', (event) => {
-            const target = event.target;
-            if (!(target instanceof HTMLInputElement) || !target.dataset.scope || !target.dataset.key) {
-                return;
-            }
-
-            const settings = loadSettings();
-            const scope = target.dataset.scope;
-            const key = target.dataset.key;
-            const employeeKey = target.dataset.employeeKey;
-
-            if (scope === 'adminEmployeeAccess') {
-                if (!employeeKey || !settings.adminEmployeeAccess[key]) {
-                    return;
-                }
-
-                settings.adminEmployeeAccess[key] = {
-                    ...settings.adminEmployeeAccess[key],
-                    [employeeKey]: target.checked,
-                };
-
-                saveSettings(settings);
-                return;
-            }
-            if (!scope || !key || !settings[scope]) {
-                return;
-            }
-
-            if (target.type === 'checkbox') {
-                settings[scope][key] = target.checked;
-            } else if (target.type === 'number') {
-                const rawValue = Number(target.value);
-                const clamped = Math.max(10, Math.min(300, Number.isFinite(rawValue) ? rawValue : 30));
-                target.value = String(clamped);
-                settings[scope][key] = clamped;
-            } else {
-                return;
-            }
-
-            // Prevent locking the UI completely.
-            if (scope === 'adminSections' && key === 'control-management' && !target.checked) {
-                settings[scope][key] = true;
-                target.checked = true;
-            }
-
-            saveSettings(settings);
-        });
-
-        let expandedAdminEmployeeSection = adminConfig[0]?.key || 'notification-management';
-
-        adminEmployeeList?.addEventListener('click', (event) => {
-            const target = event.target;
-            if (!(target instanceof HTMLElement)) {
-                return;
-            }
-
-            const toggle = target.closest('[data-admin-employee-toggle]');
-            if (!toggle) {
-                return;
-            }
-
-            const nextKey = toggle.getAttribute('data-admin-employee-toggle');
-            if (!nextKey) {
-                return;
-            }
-
-            expandedAdminEmployeeSection = expandedAdminEmployeeSection === nextKey ? '' : nextKey;
-            renderSwitches();
-        });
-
-        window.addEventListener('storage', (event) => {
-            if (event.key === controlSettingsKey || event.key === accountsStorageKey) {
-                renderSwitches();
-            }
-        });
-
-        document.addEventListener('printopia:accounts-updated', renderSwitches);
-
-        renderSwitches();
-    });
-</script>
+<?php include APPPATH . 'Controllers/admin_function/control_function.php'; ?>

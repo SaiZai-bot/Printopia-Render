@@ -1,10 +1,17 @@
 <?php
 namespace App\Controllers;
 
+use App\Models\inventory_model;
+
 class Admin extends BaseController {
     public function index() {
+        // Fetch total inventory items count
+        $inventoryModel = new inventory_model();
+        $totalInventoryItems = $inventoryModel->countAllResults();
+
         $data = array(
-            'title' => 'Printopia - Admin Dashboard'
+            'title' => 'Printopia - Admin Dashboard',
+            'totalInventory' => $totalInventoryItems
         );
 
         return view('admin_view', $data);
@@ -16,6 +23,87 @@ class Admin extends BaseController {
 
     public function trelloTaskLibAsset(string $asset = '') {
         return $this->trelloTaskAsset('lib/' . ltrim($asset, '/\\'));
+    }
+
+    public function trelloTaskProxy() {
+        $payload = $this->request->getJSON(true);
+        if (!is_array($payload)) {
+            $payload = $this->request->getPost();
+        }
+
+        $endpoint = isset($payload['endpoint']) ? trim((string) $payload['endpoint']) : '';
+        $method = strtoupper((string) ($payload['method'] ?? 'GET'));
+        $body = $payload['body'] ?? null;
+
+        if ($endpoint === '' || str_contains($endpoint, '..') || $endpoint[0] !== '/') {
+            return $this->response->setStatusCode(400)->setJSON([
+                'error' => 'Invalid Trello endpoint.',
+            ]);
+        }
+
+        $apiUrl = rtrim((string) env('TRELLO_API_URL', 'https://api.trello.com/1'), '/');
+        $apiKey = (string) env('TRELLO_API_KEY', '');
+        $apiToken = (string) env('TRELLO_API_TOKEN', '');
+
+        if ($apiKey === '' || $apiToken === '') {
+            return $this->response->setStatusCode(500)->setJSON([
+                'error' => 'Trello credentials are not configured on the server.',
+            ]);
+        }
+
+        $url = $apiUrl . $endpoint;
+        $separator = str_contains($url, '?') ? '&' : '?';
+        $url .= $separator . http_build_query([
+            'key' => $apiKey,
+            'token' => $apiToken,
+        ]);
+
+        $headers = ['Accept: application/json'];
+        $options = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HEADER => true,
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_HTTPHEADER => $headers,
+        ];
+
+        if ($body !== null && !in_array($method, ['GET', 'HEAD'], true)) {
+            if (is_array($body)) {
+                $options[CURLOPT_POSTFIELDS] = http_build_query($body);
+                $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+            } else {
+                $options[CURLOPT_POSTFIELDS] = (string) $body;
+                $headers[] = 'Content-Type: application/json';
+            }
+
+            $options[CURLOPT_HTTPHEADER] = $headers;
+        }
+
+        $curl = curl_init($url);
+        curl_setopt_array($curl, $options);
+        $response = curl_exec($curl);
+
+        if ($response === false) {
+            $error = curl_error($curl);
+            curl_close($curl);
+
+            return $this->response->setStatusCode(502)->setJSON([
+                'error' => 'Failed to reach Trello.',
+                'details' => $error,
+            ]);
+        }
+
+        $statusCode = curl_getinfo($curl, CURLINFO_RESPONSE_CODE) ?: 200;
+        $headerSize = curl_getinfo($curl, CURLINFO_HEADER_SIZE) ?: 0;
+        $contentType = curl_getinfo($curl, CURLINFO_CONTENT_TYPE) ?: 'application/json';
+        curl_close($curl);
+
+        $responseBody = substr($response, $headerSize);
+
+        return $this->response
+            ->setStatusCode($statusCode)
+            ->setContentType($contentType)
+            ->setBody($responseBody);
     }
 
     public function trelloTaskAsset(string $asset = '') {
@@ -36,125 +124,6 @@ class Admin extends BaseController {
             'json' => 'application/json; charset=UTF-8',
         ];
         $mimeType = $mimeTypes[$extension] ?? (mime_content_type($filePath) ?: 'application/octet-stream');
-
-        return $this->response
-            ->setStatusCode(200)
-            ->setHeader('Content-Type', $mimeType)
-            ->setBody(file_get_contents($filePath));
-    }
-
-    public function galleryFiles() {
-        $uploadBase = WRITEPATH . 'uploads';
-        if (!is_dir($uploadBase)) {
-            return $this->response->setJSON([
-                'files' => [],
-                'summary' => [
-                    'totalImages' => 0,
-                    'storageBytes' => 0,
-                    'categories' => 0,
-                    'thisMonth' => 0,
-                ],
-            ]);
-        }
-
-        $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
-        $files = [];
-        $categoryMap = [];
-        $totalBytes = 0;
-        $thisMonth = 0;
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($uploadBase, \FilesystemIterator::SKIP_DOTS)
-        );
-
-        foreach ($iterator as $fileInfo) {
-            if (!$fileInfo->isFile()) {
-                continue;
-            }
-
-            $extension = strtolower($fileInfo->getExtension());
-            if (!in_array($extension, $allowedExtensions, true)) {
-                continue;
-            }
-
-            if (strtolower($fileInfo->getFilename()) === 'index.html') {
-                continue;
-            }
-
-            $absolutePath = $fileInfo->getPathname();
-            $relativePath = ltrim(str_replace(['\\', '/'], '/', substr($absolutePath, strlen($uploadBase))), '/');
-            if ($relativePath === '') {
-                continue;
-            }
-
-            $pathParts = explode('/', $relativePath);
-            $category = 'general';
-            if (count($pathParts) > 1) {
-                if (strtolower($pathParts[0]) === 'users' && !empty($pathParts[1])) {
-                    $category = $pathParts[1];
-                } else {
-                    $category = $pathParts[0];
-                }
-            }
-            $categoryMap[$category] = true;
-
-            $size = (int) $fileInfo->getSize();
-            $modified = (int) $fileInfo->getMTime();
-            $totalBytes += $size;
-
-            if (date('Y-m', $modified) === date('Y-m')) {
-                $thisMonth++;
-            }
-
-            $encodedPath = rtrim(strtr(base64_encode($relativePath), '+/', '-_'), '=');
-            $files[] = [
-                'id' => $encodedPath,
-                'title' => pathinfo($fileInfo->getFilename(), PATHINFO_FILENAME),
-                'category' => $category,
-                'extension' => strtoupper($extension),
-                'sizeBytes' => $size,
-                'updatedAt' => date(DATE_ATOM, $modified),
-                'previewUrl' => base_url('admin/gallery/file/' . rawurlencode($encodedPath)),
-            ];
-        }
-
-        usort($files, static function (array $a, array $b): int {
-            return strcmp($b['updatedAt'], $a['updatedAt']);
-        });
-
-        return $this->response->setJSON([
-            'files' => $files,
-            'summary' => [
-                'totalImages' => count($files),
-                'storageBytes' => $totalBytes,
-                'categories' => count($categoryMap),
-                'thisMonth' => $thisMonth,
-            ],
-        ]);
-    }
-
-    public function galleryFile(string $encodedPath = '') {
-        $decoded = base64_decode(strtr($encodedPath, '-_', '+/'), true);
-        if ($decoded === false || $decoded === '') {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        $relativePath = ltrim(str_replace('..', '', str_replace('\\', '/', $decoded)), '/');
-        if ($relativePath === '') {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        $basePath = realpath(WRITEPATH . 'uploads');
-        if ($basePath === false) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        $filePath = realpath($basePath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath));
-        if (!$filePath || strpos($filePath, $basePath) !== 0 || !is_file($filePath)) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        $mimeType = mime_content_type($filePath) ?: 'application/octet-stream';
 
         return $this->response
             ->setStatusCode(200)

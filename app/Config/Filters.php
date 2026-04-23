@@ -2,6 +2,8 @@
 
 namespace Config;
 
+use App\Filters\AdminAuthFilter;
+use App\Filters\EmployeeAuthFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -34,6 +36,8 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
+        'adminAuth'     => AdminAuthFilter::class,
+        'employeeAuth'  => EmployeeAuthFilter::class,
     ];
 
     /**
@@ -74,6 +78,37 @@ class Filters extends BaseFilters
         'before' => [
             // 'honeypot',
             // 'csrf',
+            'csrf' => ['except' => [
+                'admin/gallery/save_to_db', 
+                'printopia/admin/gallery/save_to_db',
+                'Printopia/admin/gallery/save_to_db',
+                'admin/inventory/save',
+                'admin/inventory/delete/*',
+                'admin/account/save',
+                'admin/account/delete/*',
+                'admin/discount/save',
+                'admin/discount/delete/*',
+                'admin/discount/save-shipping',
+                'printopia/admin/inventory/save',
+                'printopia/admin/inventory/delete/*',
+                'printopia/admin/account/save',
+                'printopia/admin/account/delete/*',
+                'printopia/admin/discount/save',
+                'printopia/admin/discount/delete/*',
+                'printopia/admin/discount/save-shipping',
+                'Printopia/admin/inventory/save',
+                'Printopia/admin/inventory/delete/*',
+                'Printopia/admin/account/save',
+                'Printopia/admin/account/delete/*',
+                'Printopia/admin/discount/save',
+                'Printopia/admin/discount/delete/*',
+                'Printopia/admin/discount/save-shipping',
+                'trello-task/proxy',
+                'designs/upload',
+                'designs/delete/*',
+                'api/*'
+            ]
+                      ], // Exclude CSRF for these routes
             // 'invalidchars',
         ],
         'after' => [
@@ -106,5 +141,29 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        'adminAuth' => [
+            'before' => [
+                'admin',
+                'admin/*',
+                'printopia/admin',
+                'printopia/admin/*',
+                'Printopia/admin',
+                'Printopia/admin/*',
+            ],
+        ],
+        'employeeAuth' => [
+            'before' => [
+                'employee',
+                'employee/*',
+                'printopia/employee',
+                'printopia/employee/*',
+                'Printopia/employee',
+                'Printopia/employee/*',
+                'trello-task/*',
+                'printopia/trello-task/*',
+                'Printopia/trello-task/*',
+            ],
+        ],
+    ];
 }
