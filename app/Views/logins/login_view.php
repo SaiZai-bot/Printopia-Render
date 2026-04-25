@@ -14,7 +14,7 @@
     </aside>
 
     <section class="form-panel">
-      <div class="form-card">
+      <div class="login-form-card">
         <header class="form-header">
           <p class="eyebrow">Welcome back</p>
           <h2>Sign in to continue</h2>
