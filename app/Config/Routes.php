@@ -49,6 +49,9 @@ $routes->get('Printopia/how-it-works', 'Howitwork::index');
 $routes->get('printopia/contact', 'Contact::index');
 $routes->get('Printopia/contact', 'Contact::index');
 $routes->get('custom-prints', 'Index::customPrints');
+$routes->get('custom-prints', 'Orders::custom_order');
+$routes->post('orders/submit_custom', 'Orders::submit_custom');
+
 $routes->get('paper-prints', 'Index::paperPrints');
 $routes->get('printopia/custom-tshirts', 'Index::customTshirt');
 $routes->get('Printopia/custom-tshirts', 'Index::customTshirt');

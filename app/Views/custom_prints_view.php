@@ -433,19 +433,20 @@
     <!-- Main Content -->
     <div class="main-content" id="main-content">
         <div class="page-header">
-            <h1>Custom Order</h1>
+            <h1>Custom Prints</h1>
             <p>Dream it, Print it, Tell Us About Your Custom Projects</p>
         </div>
 
         <div class="form-card">
             <div class="success-message" id="successMsg">
-                ✓ Your custom order has been submitted successfully!
+                ✓ Your custom print order has been submitted successfully!
             </div>
             <div class="error-message" id="errorMsg">
                 ✗ Please fill in all required fields.
             </div>
 
-            <form id="customOrderForm">
+            <form id="customOrderForm" action="<?= base_url('orders/submit_custom'); ?>" method="POST" enctype="multipart/form-data">
+                <?= csrf_field(); ?>
                 <div class="form-sections-grid">
                     <!-- LEFT COLUMN -->
                     <div class="form-column">
@@ -460,16 +461,16 @@
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="projectTitle">Project Title *</label>
-                                    <input type="text" class="form-control" id="projectTitle" placeholder="Give your project a name" required>
+                                    <input type="text" class="form-control" name="project_title" id="projectTitle" placeholder="Give your project a name" required>
                                 </div>
                                 <div class="form-group">
                                     <label for="projectType">Project Type *</label>
-                                    <input type="text" class="form-control" id="projectType" placeholder="e.g., Branding, Packaging" required>
+                                    <input type="text" class="form-control" name="project_type" id="projectType" placeholder="e.g., Branding, Packaging" required>
                                 </div>
                             </div>
                             <div class="form-group">
                                 <label for="materialType">Type of Material *</label>
-                                <select class="form-select" id="materialType" required>
+                                <select class="form-select" name="material_type" id="materialType" required>
                                     <option value="">Select Paper Type</option>
                                     <option value="standard-paper">Standard Paper</option>
                                     <option value="glossy-paper">Glossy Paper</option>
@@ -493,16 +494,16 @@
                             </div>
                             <div class="form-group">
                                 <label for="description">Detailed Description *</label>
-                                <textarea class="form-control" id="description" placeholder="Describe your project in detail, dimensions, colors, specifications, etc." required></textarea>
+                                <textarea class="form-control" name="description" id="description" placeholder="Describe your project in detail, dimensions, colors, specifications, etc." required></textarea>
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="quantity">Quantity *</label>
-                                    <input type="number" class="form-control" id="quantity" placeholder="How many units?" min="1" required>
+                                    <input type="number" class="form-control" name="quantity" id="quantity" placeholder="How many units?" min="1" required>
                                 </div>
                                 <div class="form-group">
                                     <label for="deadline">Estimated Deadline *</label>
-                                    <input type="date" class="form-control" id="deadline" required>
+                                    <input type="date" class="form-control" name="deadline" id="deadline" required>
                                 </div>
                             </div>
                         </div>
@@ -522,9 +523,8 @@
                                 <label>Design Files or Reference Images</label>
                                 <div class="upload-area" id="uploadArea">
                                     <i class="bi bi-file-arrow-up"></i>
-                                    <p>Click to upload or drag and drop</p>
-                                    <span class="text-muted">PNG, JPG, PDF, AI, PSD up to 50MB</span>
-                                    <input type="file" id="fileInput" multiple style="display: none;">
+                                    <p id="uploadText">Click to upload or drag and drop</p> <span class="text-muted">PNG, JPG, PDF, AI, PSD up to 50MB</span>
+                                    <input type="file" name="design_files[]" id="fileInput" multiple style="display: none;">
                                 </div>
                             </div>
                         </div>
@@ -579,9 +579,10 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="<?= base_url('hci-assist.js'); ?>"></script>
     <script>
-        // File upload handling
+        // 1. File upload handling
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
+        const uploadText = document.getElementById('uploadText');
 
         uploadArea.addEventListener('click', () => fileInput.click());
 
@@ -598,24 +599,33 @@
             e.preventDefault();
             uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.05)';
             fileInput.files = e.dataTransfer.files;
+            updateUploadText();
         });
 
-        // Form submission
+        fileInput.addEventListener('change', updateUploadText);
+
+        function updateUploadText() {
+            const count = fileInput.files.length;
+            if (uploadText) { // Safety check
+                uploadText.innerText = count > 0 ? `${count} file(s) selected` : "Click to upload or drag and drop";
+            }
+        }
+
+        // 2. REAL Form submission
         const form = document.getElementById('customOrderForm');
         const successMsg = document.getElementById('successMsg');
         const errorMsg = document.getElementById('errorMsg');
+        const submitBtn = form.querySelector('.btn-submit');
 
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            // Simple validation
+            // Validation logic
             const requiredFields = form.querySelectorAll('[required]');
             let isValid = true;
-
             requiredFields.forEach(field => {
                 if (field.type === 'radio') {
-                    const radioGroup = form.querySelector(`input[name="${field.name}"]:checked`);
-                    if (!radioGroup) isValid = false;
+                    if (!form.querySelector(`input[name="${field.name}"]:checked`)) isValid = false;
                 } else if (!field.value.trim()) {
                     isValid = false;
                 }
@@ -623,22 +633,42 @@
 
             if (!isValid) {
                 errorMsg.style.display = 'block';
-                successMsg.style.display = 'none';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
                 return;
             }
 
-            // Show success message
-            successMsg.style.display = 'block';
-            errorMsg.style.display = 'none';
-            
-            // Reset form after 2 seconds
-            setTimeout(() => {
-                form.reset();
-                successMsg.style.display = 'none';
-            }, 2000);
+            // START ACTUAL SUBMISSION
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processing...';
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    successMsg.style.display = 'block';
+                    errorMsg.style.display = 'none';
+                    form.reset();
+                    uploadText.innerText = "Click to upload or drag and drop";
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    throw new Error(result.message || 'Server error');
+                }
+            } catch (err) {
+                errorMsg.innerText = "✗ Error: " + err.message;
+                errorMsg.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Submit Order';
+            }
         });
     </script>
 </body>
 </html>
-
-
