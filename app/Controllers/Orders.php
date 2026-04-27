@@ -16,14 +16,18 @@ class Orders extends Controller
     public function submit_custom()
     {
         try {
-            $model = new \App\Models\order_model();
+            $db = \Config\Database::connect();
+            $orderModel = new order_model();
             
-            // 1. Check if files exist BEFORE uploading to Cloudinary
+            // 1. Validation & File Check
+            $projectTitle = $this->request->getPost('project_title');
             $files = $this->request->getFileMultiple('design_files');
-            if (empty($files) || !$files[0]->isValid()) {
-                return $this->response->setJSON(['status' => 'error', 'message' => 'No valid files uploaded.']);
+
+            if (empty($projectTitle) || empty($files) || !$files[0]->isValid()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => 'Missing project title or files.']);
             }
 
+            // 2. Upload to Cloudinary
             $uploadedUrls = [];
             $cloudinaryName = "dik33xzef";
             $uploadPreset = "ml_default"; 
@@ -31,16 +35,14 @@ class Orders extends Controller
             foreach ($files as $file) {
                 if ($file->isValid() && !$file->hasMoved()) {
                     $url = $this->uploadToCloudinary($file->getRealPath(), $cloudinaryName, $uploadPreset);
-                    if ($url) {
-                        $uploadedUrls[] = $url;
-                    }
+                    if ($url) $uploadedUrls[] = $url;
                 }
             }
 
-            // 2. Prepare Data
+            // 3. Prepare Order Data
             $dbData = [
                 'user_id'           => session()->get('user_id') ?? 1,
-                'order_name'        => $this->request->getPost('project_title'), 
+                'order_name'        => $projectTitle, 
                 'order_type'        => $this->request->getPost('project_type'),
                 'material_type'     => $this->request->getPost('material_type'),
                 'description'       => $this->request->getPost('description'),
@@ -48,34 +50,44 @@ class Orders extends Controller
                 'quantity'          => (int)$this->request->getPost('quantity'),
                 'order_date'        => date('Y-m-d'),
                 'image_file'        => implode(',', $uploadedUrls),
-                'order_status_id'   => 1, 
-                'payment_status_id' => 1,
+                'order_status_id'   => 1, // Status: Pending
+                'payment_status_id' => 1, // Status: Unpaid
                 'product_id'        => null,
-                '3D_design_id'      => null, // This is the likely culprit
+                '3D_design_id'      => null,
                 'internal_notes'    => 'Deadline: ' . $this->request->getPost('deadline'),
             ];
 
-            // 3. The Database Insert
-            if ($model->insert($dbData)) {
+            // 4. Save to order_tbl
+            if ($orderModel->insert($dbData)) {
+                
+                // 5. THE CLONE: Save to gallery_designs using Query Builder
+                $builder = $db->table('gallery_designs');
+
+                foreach ($uploadedUrls as $fileUrl) {
+                    $galleryData = [
+                        'filename'      => $projectTitle . " (Custom)", // Maps to your 'filename' column
+                        'image_url'     => $fileUrl,                  // Maps to your 'image_url' column
+                        'user_id'       => session()->get('user_id') ?? 1,
+                        'customer_name' => session()->get('username') ?? 'Guest', // Uses session name or 'Guest'
+                        'format'        => strtolower(pathinfo($fileUrl, PATHINFO_EXTENSION)), // Gets jpg, png, etc.
+                        'created_at'    => date('Y-m-d H:i:s'),
+                        // You can leave public_id and bytes as null/default if you aren't tracking them yet
+                    ];
+                    $builder->insert($galleryData);
+                }
                 return $this->response->setJSON(['status' => 'success']);
-            } else {
-                // This grabs database errors if the insert fails but doesn't "crash"
-                return $this->response->setJSON([
-                    'status' => 'error', 
-                    'message' => 'DB Error: ' . json_encode($model->errors())
-                ]);
             }
 
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Failed to save order.']);
+
         } catch (\Exception $e) {
-            // This catches the "Silent Death" and sends it to your F12 tab
             return $this->response->setStatusCode(500)->setJSON([
                 'status' => 'error',
-                'message' => 'Server Crash: ' . $e->getMessage()
+                'message' => 'System Error: ' . $e->getMessage()
             ]);
         }
     }
 
-    // Native PHP CURL function to avoid using Composer SDK
     private function uploadToCloudinary($filePath, $cloudName, $preset)
     {
         $url = "https://api.cloudinary.com/v1_1/{$cloudName}/image/upload";
@@ -92,5 +104,12 @@ class Orders extends Controller
         
         $result = json_decode($response, true);
         return $result['secure_url'] ?? null;
+    }
+
+    private function getFileType($url) {
+        $ext = strtolower(pathinfo($url, PATHINFO_EXTENSION));
+        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'])) return 'image';
+        if (in_array($ext, ['glb', 'gltf', 'obj', 'stl'])) return '3d';
+        return 'document';
     }
 }
