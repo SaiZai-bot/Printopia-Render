@@ -965,19 +965,24 @@
 
     // 2. TOGGLE POPUP FUNCTION
     // We attach it to 'window' to ensure the HTML buttons can always "see" it
-    window.togglePopup = function(id) {
-        const popup = document.getElementById(id);
-        if (!popup) return;
-        
-        // Toggle between none and flex
-        if (popup.style.display === 'flex') {
-            popup.style.display = 'none';
-        } else {
-            // Close other popups first so they don't overlap
-            document.querySelectorAll('.floating-popup').forEach(p => p.style.display = 'none');
-            popup.style.display = 'flex';
-        }
-    };
+    // Global toggle function with focus
+        window.togglePopup = function(id) {
+            const popup = document.getElementById(id);
+            if (!popup) return;
+            
+            if (popup.style.display === 'flex') {
+                popup.style.display = 'none';
+            } else {
+                // Close other popups
+                document.querySelectorAll('.floating-popup').forEach(p => p.style.display = 'none');
+                popup.style.display = 'flex';
+                
+                // Focus input if it's the AI chat
+                if(id === 'ai-chat-popup') {
+                    setTimeout(() => aiInput.focus(), 100);
+                }
+            }
+        };
 
     // --- CHAT SYSTEM ---
     const messageSubscription = supabaseClient
@@ -1165,58 +1170,107 @@
         if (a) a.play().catch(() => {});
     }, { once: true });
 
+
+    // --- AI CHAT SYSTEM ---
+    // --- IMPROVED AI CHAT SYSTEM ---
     document.addEventListener('DOMContentLoaded', () => {
         const aiSendBtn = document.getElementById('ai-send-btn');
         const aiInput = document.getElementById('ai-input');
         const aiMessages = document.getElementById('ai-messages');
+        
+        // --- 1. STORAGE CONFIGURATION ---
+        const CHAT_STORAGE_KEY = 'printopia_ai_history';
+        const EXPIRY_DAYS = 3;
 
-    async function handleAiChat() {
-        const message = aiInput.value.trim();
-        if (!message) return;
-
-        // 1. Show User Message
-        const userDiv = document.createElement('div');
-        userDiv.className = 'msg user'; 
-        userDiv.innerText = message;
-        aiMessages.appendChild(userDiv);
-        aiInput.value = '';
-
-        // 2. Show "Thinking" state
-        const loadingDiv = document.createElement('div');
-        loadingDiv.className = 'msg admin';
-        loadingDiv.innerHTML = `<small style="color: var(--text-muted); font-style: italic">Printopia AI is typing...</small>`;
-        aiMessages.appendChild(loadingDiv);
-        aiMessages.scrollTo({ top: aiMessages.scrollHeight, behavior: 'smooth' });
-
-        try {
-            const formData = new FormData();
-            formData.append('message', message);
-
-            const response = await fetch('<?= base_url("chat/send") ?>', {
-                method: 'POST',
-                body: formData
-            });
-
-            if (!response.ok) throw new Error('Network response was not ok');
-            const data = await response.json();
-            
-            // --- PUT FORMATTING HERE ---
-            let formattedReply = data.reply
-                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') 
-                .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" style="color:var(--brand-navy); text-decoration:underline;">$1</a>')
-                .replace(/\n/g, '<br>');
-
-            loadingDiv.innerHTML = formattedReply; // Use innerHTML to render the bold/links
-            
-        } catch (error) {
-            console.error("Error:", error);
-            loadingDiv.innerText = "Error: AI is currently offline.";
-            loadingDiv.style.color = "red";
+        // Function to save chat with a timestamp
+        function saveChatHistory() {
+            const history = {
+                timestamp: new Date().getTime(),
+                html: aiMessages.innerHTML
+            };
+            localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(history));
         }
 
-        aiMessages.scrollTo({ top: aiMessages.scrollHeight, behavior: 'smooth' });
-    }
+        // Function to load and check expiry
+        function loadChatHistory() {
+            const saved = localStorage.getItem(CHAT_STORAGE_KEY);
+            if (!saved) return;
 
+            try {
+                const history = JSON.parse(saved);
+                const now = new Date().getTime();
+                const threeDaysInMs = EXPIRY_DAYS * 24 * 60 * 60 * 1000;
+
+                // Delete if older than 3 days
+                if (now - history.timestamp > threeDaysInMs) {
+                    localStorage.removeItem(CHAT_STORAGE_KEY);
+                } else {
+                    aiMessages.innerHTML = history.html;
+                    aiMessages.scrollTo({ top: aiMessages.scrollHeight });
+                }
+            } catch (e) {
+                console.error("Failed to parse chat history", e);
+            }
+        }
+
+        // Initialize history on page load
+        loadChatHistory();
+
+        // --- 2. CHAT LOGIC ---
+        async function handleAiChat() {
+            const message = aiInput.value.trim();
+            if (!message) return;
+
+            // Show User Message
+            const userDiv = document.createElement('div');
+            userDiv.className = 'msg user'; 
+            userDiv.innerText = message;
+            aiMessages.appendChild(userDiv);
+            aiInput.value = '';
+            
+            // Save history after user message
+            saveChatHistory();
+
+            // Show "Thinking" state
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'msg admin';
+            loadingDiv.innerHTML = `<small style="color: var(--text-muted); font-style: italic">Printopia AI is typing...</small>`;
+            aiMessages.appendChild(loadingDiv);
+            aiMessages.scrollTo({ top: aiMessages.scrollHeight, behavior: 'smooth' });
+
+            try {
+                const formData = new FormData();
+                formData.append('message', message);
+
+                const response = await fetch('<?= base_url("chat/send") ?>', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Network response was not ok');
+                const data = await response.json();
+                
+                // Format Bold, Links, and New Lines
+                let formattedReply = data.reply
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') 
+                    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" style="color:var(--brand-navy); text-decoration:underline;">$1</a>')
+                    .replace(/\n/g, '<br>');
+
+                loadingDiv.innerHTML = formattedReply;
+                
+                // Save history after AI reply
+                saveChatHistory();
+                
+            } catch (error) {
+                console.error("Error:", error);
+                loadingDiv.innerText = "Error: AI is currently offline.";
+                loadingDiv.style.color = "red";
+            }
+
+            aiMessages.scrollTo({ top: aiMessages.scrollHeight, behavior: 'smooth' });
+        }
+
+        // --- 3. EVENT LISTENERS ---
         if (aiSendBtn) {
             aiSendBtn.onclick = handleAiChat;
         }
@@ -1224,7 +1278,7 @@
         if (aiInput) {
             aiInput.addEventListener('keypress', (e) => {
                 if (e.key === 'Enter') {
-                    e.preventDefault(); // Prevents accidental form submissions/line breaks
+                    e.preventDefault();
                     handleAiChat();
                 }
             });
