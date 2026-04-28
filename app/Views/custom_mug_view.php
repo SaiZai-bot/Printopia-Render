@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-     <link rel="stylesheet" crossorigin href="dist/assets/index-BBQaqcKT.css">
+    <link rel="stylesheet" crossorigin href="/printopia/assets/index-BBQaqcKT.css">
     <style>
         :root {
             --brand-gold: #e7a821;
@@ -61,9 +61,9 @@
     <?= view('include/head_view', ['title' => $title]); ?>
     <?= view('include/nav_view', ['activePage' => 'products']); ?>
 
-    <div id="mugdesign"></div>
-  
+    <div id="mainCustomDesign"></div>
+
     <?= view('include/foot_view'); ?>
-    <script type="module" src="dist/assets/index-xTAMMMNb.js"></script>
+    <script type="module" src="/printopia/assets/index-C661MhBa.js"></script>
 </body>
 </html>

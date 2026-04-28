@@ -399,7 +399,7 @@
                         <p class="product-desc">Have a special idea? Send your design and we will create a fully custom print for your request.</p>
                         <div class="product-footer">
                             <span class="product-price">From 11.99</span>
-                            <a href="<?= base_url('custom-prints'); ?>" class="product-btn">Submit your design</a>
+                            <a href="<?= base_url('products/custom-print'); ?>" class="product-btn">Submit your design</a>
                         </div>
                     </div>
                 </article>
@@ -414,7 +414,7 @@
                         <p class="product-desc">Upload your own layout and choose from Standard, Glossy, Matte, Cardstock, Premium finishes, A4, Letter, or Longbond paper.</p>
                         <div class="product-footer">
                             <span class="product-price">From 9.99</span>
-                            <a href="<?= base_url('paper-prints'); ?>" class="product-btn">Submit your design</a>
+                            <a href="<?= base_url('products/paper-print'); ?>" class="product-btn">Submit your design</a>
                         </div>
                     </div>
                 </article>
@@ -429,7 +429,7 @@
                         <p class="product-desc">Premium cotton t-shirt with your custom design.</p>
                         <div class="product-footer">
                             <span class="product-price">19.99</span>
-                            <a href="<?= base_url('custom-tshirt'); ?>" class="product-btn">Customize</a>
+                            <a href="<?= base_url('products/custom-tshirt'); ?>" class="product-btn">Customize</a>
                         </div>
                     </div>
                 </article>
@@ -444,7 +444,7 @@
                         <p class="product-desc">Ceramic mug with personalized graphics.</p>
                         <div class="product-footer">
                             <span class="product-price">14.99</span>
-                            <a href="<?= base_url('custom-mugs'); ?>" class="product-btn">Customize</a>
+                            <a href="<?= base_url('products/custom-mug'); ?>" class="product-btn">Customize</a>
                         </div>
                     </div>
                 </article>

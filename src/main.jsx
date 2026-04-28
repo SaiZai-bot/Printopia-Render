@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client'
 import Studio from './pages/Studio'
 import './index.css'
 
-ReactDOM.createRoot(document.getElementById('mugdesign')).render(
+ReactDOM.createRoot(document.getElementById('mainCustomDesign')).render(
   <React.StrictMode>
     <Studio />
   </React.StrictMode>,

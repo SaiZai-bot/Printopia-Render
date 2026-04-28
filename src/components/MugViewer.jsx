@@ -87,7 +87,6 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   const resolvePartNameFromMaterial = (child, material) => {
     const meshName = (child?.name || '').toLowerCase();
     const materialName = (material?.name || '').toLowerCase();
-    // Match GLB structure exactly
     if (materialName === 'front' || meshName === 'object_0_1') return 'front';
     if (materialName === 'handle' || meshName === 'object_0_2') return 'handle';
     if (materialName === 'bottom' || meshName === 'object_0_3') return 'bottom';
@@ -116,43 +115,42 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   const applyTexturesToCurrentMug = () => {
     const { front, handle, bottom, body } = partMaterialsRef.current;
 
+    const getPartColor = (partName) => {
+      if (partColors && partColors[partName]) return partColors[partName];
+      if (partName === 'body' && mugColor) return mugColor;
+      return '#ffffff';
+    };
+
     const applyPartTexture = (partName, materialSet) => {
       const texture = designTexturesRef.current[partName] || null;
+      const color = getPartColor(partName);
       materialSet.forEach((material) => {
         if (!material) return;
         material.map = texture;
-        material.color?.set(partColors?.[partName] || '#ffffff');
+        material.color?.set(color);
         material.transparent = false;
         material.opacity = 1;
         material.alphaTest = 0;
         material.depthWrite = true;
         material.needsUpdate = true;
         // Debug log
-        console.log(`[MugViewer] Applied texture to part '${partName}' on material:`, material.name, 'Texture:', !!texture);
+        console.log(`[MugViewer] Applied texture to part '${partName}' on material:`, material.name, 'Texture:', !!texture, 'Color:', color);
       });
     };
 
     applyPartTexture('front', front);
     applyPartTexture('handle', handle);
     applyPartTexture('bottom', bottom);
+    applyPartTexture('body', body);
 
-    body.forEach((material) => {
-      if (!material) return;
-      material.map = null;
-      material.transparent = false;
-      material.opacity = 1;
-      material.alphaTest = 0;
-      material.color?.set(partColors?.body || mugColor || '#ffffff');
-      material.needsUpdate = true;
-    });
-
+    const bodyColor = getPartColor('body');
     bodyColorMaterialsRef.current.forEach((material) => {
       if (!material) return;
       material.map = null;
       material.transparent = false;
       material.opacity = 1;
       material.alphaTest = 0;
-      material.color?.set(partColors?.body || mugColor || '#ffffff');
+      material.color?.set(bodyColor);
       material.needsUpdate = true;
     });
   }

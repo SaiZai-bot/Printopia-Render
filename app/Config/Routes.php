@@ -48,17 +48,22 @@ $routes->get('printopia/how-it-works', 'Howitwork::index');
 $routes->get('Printopia/how-it-works', 'Howitwork::index');
 $routes->get('printopia/contact', 'Contact::index');
 $routes->get('Printopia/contact', 'Contact::index');
-$routes->get('custom-prints', 'Index::customPrints');
-$routes->get('paper-prints', 'Index::paperPrints');
-$routes->get('printopia/custom-tshirts', 'Index::customTshirt');
-$routes->get('Printopia/custom-tshirts', 'Index::customTshirt');
-$routes->get('custom-mugs', 'Index::customMug');
-$routes->get('printopia/custom-plaques', 'Index::customPlaque');
-$routes->get('Printopia/custom-plaques', 'Index::customPlaque');
-$routes->get('printopia/custom-totebags', 'Index::customTotebag');
-$routes->get('Printopia/custom-totebags', 'Index::customTotebag');
-$routes->get('printopia/custom-posters', 'Index::customPoster');
-$routes->get('Printopia/custom-posters', 'Index::customPoster');
+
+//Products
+$routes->get('products/custom-print', 'Products::customPrints');
+$routes->get('products/paper-print', 'Products::paperPrints');
+$routes->get('products/custom-mug', 'Products::customMug');
+
+
+
+// Purchase Order Form (nested under custom mug)
+$routes->get('printopia/products/custom-mug/purchase-order-form', 'PurchaseOrderForm::index');
+$routes->post('printopia/products/custom-mug/purchase-order-form/submit', 'PurchaseOrderForm::submit');
+$routes->get('Printopia/custom-totebags', 'Products::customTotebag');
+$routes->get('printopia/custom-posters', 'Products::customPoster');
+$routes->get('Printopia/custom-posters', 'Products::customPoster');
+
+
 $routes->get('printopia/admin', 'Admin::index');
 $routes->get('Printopia/admin', 'Admin::index');
 $routes->get('printopia/employee', 'Employee::index');

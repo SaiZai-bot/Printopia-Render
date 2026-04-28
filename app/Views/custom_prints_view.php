@@ -445,7 +445,7 @@
                 ✗ Please fill in all required fields.
             </div>
 
-            <form id="customOrderForm">
+            <form id="customOrderForm" enctype="multipart/form-data">
                 <div class="form-sections-grid">
                     <!-- LEFT COLUMN -->
                     <div class="form-column">
@@ -524,7 +524,7 @@
                                     <i class="bi bi-file-arrow-up"></i>
                                     <p>Click to upload or drag and drop</p>
                                     <span class="text-muted">PNG, JPG, PDF, AI, PSD up to 50MB</span>
-                                    <input type="file" id="fileInput" multiple style="display: none;">
+                                    <input type="file" id="fileInput" name="fileInput[]" multiple style="display: none;">
                                 </div>
                             </div>
                         </div>
@@ -576,6 +576,9 @@
         </div>
     </div>
 
+    <!-- Hidden input for design info from MugViewer -->
+    <input type="hidden" name="design_info" id="design_info" value="">
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="<?= base_url('hci-assist.js'); ?>"></script>
     <script>
@@ -605,9 +608,8 @@
         const successMsg = document.getElementById('successMsg');
         const errorMsg = document.getElementById('errorMsg');
 
-        form.addEventListener('submit', (e) => {
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            
             // Simple validation
             const requiredFields = form.querySelectorAll('[required]');
             let isValid = true;
@@ -627,15 +629,36 @@
                 return;
             }
 
-            // Show success message
-            successMsg.style.display = 'block';
-            errorMsg.style.display = 'none';
-            
-            // Reset form after 2 seconds
-            setTimeout(() => {
-                form.reset();
+            // Prepare form data for AJAX
+            const formData = new FormData(form);
+            try {
+                const response = await fetch('/app/Controllers/admin_function/order_function.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (response.ok) {
+                    successMsg.style.display = 'block';
+                    errorMsg.style.display = 'none';
+                    setTimeout(() => {
+                        form.reset();
+                        successMsg.style.display = 'none';
+                    }, 2000);
+                } else {
+                    errorMsg.style.display = 'block';
+                    successMsg.style.display = 'none';
+                }
+            } catch (err) {
+                errorMsg.style.display = 'block';
                 successMsg.style.display = 'none';
-            }, 2000);
+            }
+        });
+
+        // On page load, set the hidden input with design info from sessionStorage
+        document.addEventListener('DOMContentLoaded', function() {
+            const design = sessionStorage.getItem('customDesign');
+            if (design) {
+                document.getElementById('design_info').value = design;
+            }
         });
     </script>
 </body>

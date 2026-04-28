@@ -1,3 +1,74 @@
+<?php
+// Handle POST from custom_prints_view.php and store order in Supabase
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Collect order info
+    $projectTitle = $_POST['projectTitle'] ?? '';
+    $projectType = $_POST['projectType'] ?? '';
+    $materialType = $_POST['materialType'] ?? '';
+    $description = $_POST['description'] ?? '';
+    $quantity = $_POST['quantity'] ?? '';
+    $deadline = $_POST['deadline'] ?? '';
+    $delivery = $_POST['delivery'] ?? '';
+    $payment = $_POST['payment'] ?? '';
+    $designInfo = $_POST['design_info'] ?? '';
+
+    // Handle file uploads
+    $uploadedFiles = [];
+    if (!empty($_FILES['fileInput']['name'][0])) {
+        foreach ($_FILES['fileInput']['name'] as $i => $name) {
+            $tmpName = $_FILES['fileInput']['tmp_name'][$i];
+            $targetPath = __DIR__ . '/../../../writable/uploads/' . basename($name);
+            if (move_uploaded_file($tmpName, $targetPath)) {
+                $uploadedFiles[] = $name;
+            }
+        }
+    }
+
+    // Upload files to Supabase Storage (optional, for demo just store names)
+    // You can use Supabase Storage API here if needed
+
+    // Prepare order data for Supabase
+    $orderData = [
+        'project_title' => $projectTitle,
+        'project_type' => $projectType,
+        'material_type' => $materialType,
+        'description' => $description,
+        'quantity' => $quantity,
+        'deadline' => $deadline,
+        'delivery' => $delivery,
+        'payment' => $payment,
+        'design_info' => $designInfo,
+        'files' => json_encode($uploadedFiles),
+        'created_at' => date('c'),
+        'status' => 'pending'
+    ];
+
+    // Send to Supabase REST API
+    $supabaseUrl = 'https://minktbutnmxwcinfxwpa.supabase.co/rest/v1/orders';
+    $supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+    $ch = curl_init($supabaseUrl);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($orderData));
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        'Content-Type: application/json',
+        'apikey: ' . $supabaseKey,
+        'Authorization: Bearer ' . $supabaseKey
+    ]);
+    $result = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($httpCode === 201 || $httpCode === 200) {
+        http_response_code(200);
+        echo json_encode(['success' => true]);
+    } else {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => $result]);
+    }
+    exit;
+}
+?>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>

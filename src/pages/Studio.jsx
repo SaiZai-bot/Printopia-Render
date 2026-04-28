@@ -100,7 +100,20 @@ export default function Studio() {
             />
           </div>
         </div>
-        <button className="w-full rounded-full bg-red-700 px-6 py-4 text-white font-semibold shadow-lg transition hover:bg-red-600">
+        <button
+          className="w-full rounded-full bg-red-700 px-6 py-4 text-white font-semibold shadow-lg transition hover:bg-red-600"
+          onClick={() => {
+            // Gather 3D model info (canvases, partColors, etc.)
+            const designInfo = {
+              canvases,
+              partColors,
+              savedDesigns,
+              selectedPart
+            };
+            sessionStorage.setItem('customDesign', JSON.stringify(designInfo));
+            window.location.href = '/printopia/products/custom-mug/purchase-order-form';
+          }}
+        >
           Order Design
         </button>
       </div>
