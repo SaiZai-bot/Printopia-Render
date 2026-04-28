@@ -162,6 +162,8 @@ $routes->get('/printopia/logout', 'Api\AuthController::logout');
 $routes->post('api/auth/register', 'Api\AuthController::register');
 $routes->post('api/auth/login', 'Api\AuthController::login');
 
+// Chat API endpoint
+$routes->post('chat/send', 'Chat::send');
 
 // FOR TEST
 $routes->get('/test', 'Test::index');
