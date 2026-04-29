@@ -163,6 +163,8 @@ $routes->post('api/auth/login', 'Api\AuthController::login');
 
 // Chat API endpoint
 $routes->post('chat/send', 'Chat::send');
+$routes->get('admin/get_unread_chats', 'Admin::get_unread_chats');
+$routes->get('admin/mark_user_as_read/(:num)', 'Admin::mark_user_as_read/$1');
 
 // FOR TEST
 $routes->get('/test', 'Test::index');

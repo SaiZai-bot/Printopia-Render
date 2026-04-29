@@ -1009,25 +1009,36 @@
             const input = document.getElementById('chat-input');
             const text = input.value.trim();
             
-            if (text !== "") {
+            // Pass the PHP session user_id to JavaScript
+            const currentUserId = <?= session()->get('user_id') ?? 'null' ?>;
+
+            if (text !== "" && currentUserId) {
                 const { error } = await supabaseClient
                     .from('messages')
-                    .insert([{ content: text, sender: 'user' }]);
+                    .insert([{ 
+                        content: text, 
+                        sender: 'user',
+                        user_id: currentUserId, // Crucial for Admin notifications
+                        is_read: false 
+                    }]);
                 
                 if (error) console.error("Error sending message:", error);
                 input.value = "";
+            } else if (!currentUserId) {
+                alert("Please log in to chat with an admin.");
             }
         };
     }
 
     // Enter key support for chat 
     const chatInput = document.getElementById('chat-input'); 
-        if (chatInput) { 
-            chatInput.addEventListener('keypress', (e) => { 
-            if (e.key === 'Enter') sendBtn.click(); 
-        }); 
-    }   
+        if (chatInput) {
+            chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendBtn.click();
+        });
+    }
      
+    // --- CALL SYSTEM ---
     let localStream;
     let peerConnection;
     let callId = null;
