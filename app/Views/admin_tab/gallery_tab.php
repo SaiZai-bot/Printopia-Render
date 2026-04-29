@@ -233,14 +233,16 @@
 
     .gallery-thumb-file {
         width: 100%;
-        aspect-ratio: 4 / 3;
-        display: grid;
-        place-items: center;
+        height: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         border-bottom: 1px solid #e4eaf5;
         background: linear-gradient(180deg, #eef2f9 0%, #e2e9f6 100%);
         color: #546b98;
         font-size: 1rem;
         font-weight: 800;
+        text-align: center;
     }
 
     .gallery-thumb, .gallery-thumb-file {
@@ -292,7 +294,12 @@
 
     /* Footer & Button */
     .gallery-card-footer {
-        padding: 0 12px 12px;
+        display: flex;
+        gap: 0;
+        padding: 0 0 0 0;
+        width: 100%;
+        background: #f3f6fd;
+        border-top: 1px solid #e3e8f7;
     }
 
     .gallery-view-btn {

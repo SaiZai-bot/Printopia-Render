@@ -5,6 +5,11 @@ let employeeAccessMode = false;
 let currentEmployeeName = '';
 const EMBED_VIEW_MODE = (new URLSearchParams(window.location.search).get('view') || 'all').toLowerCase();
 const CHECKED_BY_STORAGE_KEY = 'checklistCheckedBy';
+const CALENDAR_NOTES_STORAGE_KEY = 'calendarNotes';
+const SUPABASE_URL = 'https://minktbutnmxwcinfxwpa.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+const CHECKLIST_CHECKED_BY_TABLE = 'task_status_tbl';
+const CALENDAR_TABLE = 'calendar_tbl';
 const PROGRESSION_ORDER_STORAGE_KEY = 'orderProgress';
 const activeTaskFilters = {
     status: 'all',
@@ -20,6 +25,211 @@ let viewLoadingHideTimer = null;
 let quickTaskActionModalInstance = null;
 let tableViewCurrentPage = 1;
 let tableViewPageSize = 8;
+const supabaseClient = (typeof supabase !== 'undefined' && SUPABASE_URL && SUPABASE_KEY)
+    ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
+
+let checklistCheckedByCache = {};
+let checklistCheckedByLoadPromise = null;
+// Calendar notes cache + loader
+let calendarNotesCache = null;
+let calendarNotesLoadPromise = null;
+
+// UI error banner for Supabase errors
+function showSupabaseError(message) {
+    try {
+        console.warn('Supabase error:', message);
+        let banner = document.getElementById('supabase-error-banner');
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'supabase-error-banner';
+            banner.style.position = 'fixed';
+            banner.style.right = '12px';
+            banner.style.bottom = '12px';
+            banner.style.zIndex = 99999;
+            banner.style.background = 'rgba(220,53,69,0.95)';
+            banner.style.color = '#fff';
+            banner.style.padding = '10px 14px';
+            banner.style.borderRadius = '8px';
+            banner.style.boxShadow = '0 6px 18px rgba(0,0,0,0.12)';
+            banner.style.fontSize = '13px';
+            banner.style.maxWidth = '420px';
+            banner.style.wordBreak = 'break-word';
+            banner.style.cursor = 'pointer';
+            banner.addEventListener('click', () => banner.remove());
+            document.body.appendChild(banner);
+        }
+        banner.textContent = String(message).slice(0, 1000);
+    } catch (e) {
+        // ignore UI errors
+        console.warn('Failed to show supabase error banner', e);
+    }
+}
+
+function getStoredChecklistCheckedByMap() {
+    try {
+        return JSON.parse(localStorage.getItem(CHECKED_BY_STORAGE_KEY) || '{}');
+    } catch (error) {
+        console.warn('Failed to parse checklist checked-by map:', error);
+        return {};
+    }
+}
+
+function writeStoredChecklistCheckedByMap(map) {
+    try {
+        localStorage.setItem(CHECKED_BY_STORAGE_KEY, JSON.stringify(map || {}));
+    } catch (error) {
+        console.warn('Failed to write checklist checked-by map:', error);
+    }
+}
+
+function normalizeChecklistCheckedByEntry(entry) {
+    if (!entry) {
+        return null;
+    }
+
+    if (typeof entry === 'string') {
+        return {
+            name: entry,
+            checkedAt: ''
+        };
+    }
+
+    if (typeof entry === 'object') {
+        return {
+            name: String(entry.name || '').trim(),
+            checkedAt: String(entry.checkedAt || '').trim()
+        };
+    }
+
+    return null;
+}
+
+function hydrateChecklistCheckedByCacheFromFallback() {
+    checklistCheckedByCache = getStoredChecklistCheckedByMap();
+}
+
+async function loadChecklistCheckedByState() {
+    if (checklistCheckedByLoadPromise) {
+        return checklistCheckedByLoadPromise;
+    }
+
+    checklistCheckedByLoadPromise = (async () => {
+        hydrateChecklistCheckedByCacheFromFallback();
+
+        if (!supabaseClient) {
+            return checklistCheckedByCache;
+        }
+
+        const { data, error } = await supabaseClient
+            .from(CHECKLIST_CHECKED_BY_TABLE)
+            .select('card_id, item_id, checker_name, check_at');
+
+        if (error) {
+            const msg = error.message || String(error);
+            console.warn('Failed to load checklist checked-by data from Supabase:', msg);
+            showSupabaseError('Load error: ' + msg);
+            return checklistCheckedByCache;
+        }
+
+        const nextMap = {};
+        (Array.isArray(data) ? data : []).forEach((row) => {
+            const cardId = String(row?.card_id || '').trim();
+            const itemId = String(row?.item_id || '').trim();
+            const name = String(row?.checker_name || '').trim();
+            if (!cardId || !itemId || !name) {
+                return;
+            }
+
+            if (!nextMap[cardId]) {
+                nextMap[cardId] = {};
+            }
+
+            nextMap[cardId][itemId] = {
+                name,
+                checkedAt: String(row?.check_at || '').trim()
+            };
+        });
+
+        checklistCheckedByCache = nextMap;
+        writeStoredChecklistCheckedByMap(nextMap);
+        return checklistCheckedByCache;
+    })();
+
+    return checklistCheckedByLoadPromise;
+}
+
+async function persistChecklistCheckedByEntry(cardId, itemId, checkedByName, checkedAt) {
+    if (!supabaseClient) {
+        return;
+    }
+
+    const normalizedCardId = String(cardId || '').trim();
+    const normalizedItemId = String(itemId || '').trim();
+    const normalizedName = String(checkedByName || '').trim();
+    const normalizedCheckedAt = checkedAt || new Date().toISOString();
+
+    if (!normalizedCardId || !normalizedItemId || !normalizedName) {
+        return;
+    }
+
+    const payload = {
+        card_id: normalizedCardId,
+        item_id: normalizedItemId,
+        checker_name: normalizedName,
+        check_at: normalizedCheckedAt,
+        task_status_name: 'checked'
+    };
+
+    const { data: existingRow, error: lookupError } = await supabaseClient
+        .from(CHECKLIST_CHECKED_BY_TABLE)
+        .select('task_status_id')
+        .eq('card_id', normalizedCardId)
+        .eq('item_id', normalizedItemId)
+        .maybeSingle();
+
+    if (lookupError) {
+        const msg = lookupError.message || String(lookupError);
+        console.warn('Failed to look up existing checklist checked-by row:', msg);
+        showSupabaseError('Lookup error: ' + msg);
+        return;
+    }
+
+    const request = existingRow?.task_status_id
+        ? supabaseClient
+            .from(CHECKLIST_CHECKED_BY_TABLE)
+            .update(payload)
+            .eq('task_status_id', existingRow.task_status_id)
+        : supabaseClient
+            .from(CHECKLIST_CHECKED_BY_TABLE)
+            .insert([payload]);
+
+    const { error } = await request;
+
+    if (error) {
+        const msg = error.message || String(error);
+        console.warn('Failed to persist checklist checked-by data to Supabase:', msg);
+        showSupabaseError('Persist error: ' + msg);
+    }
+}
+
+async function removeChecklistCheckedByEntry(cardId, itemId) {
+    if (!supabaseClient) {
+        return;
+    }
+
+    const { error } = await supabaseClient
+        .from(CHECKLIST_CHECKED_BY_TABLE)
+        .delete()
+        .eq('card_id', String(cardId))
+        .eq('item_id', String(itemId));
+
+    if (error) {
+        const msg = error.message || String(error);
+        console.warn('Failed to delete checklist checked-by data from Supabase:', msg);
+        showSupabaseError('Delete error: ' + msg);
+    }
+}
 
 function refreshTableViewWithCurrentFilters() {
     if (!currentBoardLists.length) {
@@ -588,12 +798,7 @@ function populateProjectSelector() {
 }
 
 function getChecklistCheckedByMap() {
-    try {
-        return JSON.parse(localStorage.getItem(CHECKED_BY_STORAGE_KEY) || '{}');
-    } catch (error) {
-        console.warn('Failed to parse checklist checked-by map:', error);
-        return {};
-    }
+    return checklistCheckedByCache;
 }
 
 function getChecklistCheckedBy(cardId, itemId) {
@@ -604,22 +809,7 @@ function getChecklistCheckedBy(cardId, itemId) {
 function getChecklistCheckedByInfo(cardId, itemId) {
     const map = getChecklistCheckedByMap();
     const raw = map?.[cardId]?.[itemId];
-    if (!raw) {
-        return null;
-    }
-
-    if (typeof raw === 'string') {
-        return { name: raw, checkedAt: '' };
-    }
-
-    if (typeof raw === 'object') {
-        return {
-            name: raw.name || '',
-            checkedAt: raw.checkedAt || ''
-        };
-    }
-
-    return null;
+    return normalizeChecklistCheckedByEntry(raw);
 }
 
 function setChecklistCheckedBy(cardId, itemId, checkedByName, checkedAt) {
@@ -631,7 +821,9 @@ function setChecklistCheckedBy(cardId, itemId, checkedByName, checkedAt) {
         name: checkedByName,
         checkedAt: checkedAt || new Date().toISOString()
     };
-    localStorage.setItem(CHECKED_BY_STORAGE_KEY, JSON.stringify(map));
+    checklistCheckedByCache = map;
+    writeStoredChecklistCheckedByMap(map);
+    void persistChecklistCheckedByEntry(cardId, itemId, checkedByName, checkedAt);
 }
 
 function formatCheckedByText(info) {
@@ -667,7 +859,9 @@ function clearChecklistCheckedBy(cardId, itemId) {
     if (Object.keys(map[cardId]).length === 0) {
         delete map[cardId];
     }
-    localStorage.setItem(CHECKED_BY_STORAGE_KEY, JSON.stringify(map));
+    checklistCheckedByCache = map;
+    writeStoredChecklistCheckedByMap(map);
+    void removeChecklistCheckedByEntry(cardId, itemId);
 }
 
 function getCurrentOperatorName() {
@@ -1844,8 +2038,6 @@ let calendarOverviewStatusFilter = 'all';
 let calendarOverviewDueFilter = 'all';
 let currentCalendarNoteDate = '';
 let currentCalendarEditingNoteId = '';
-const CALENDAR_NOTES_STORAGE_KEY = 'calendarPersonalNotes';
-
 function getCalendarNotes() {
     try {
         const notes = JSON.parse(localStorage.getItem(CALENDAR_NOTES_STORAGE_KEY) || '[]');
@@ -1881,12 +2073,162 @@ function getCalendarNotes() {
 }
 
 function saveCalendarNotes(notes) {
-    localStorage.setItem(CALENDAR_NOTES_STORAGE_KEY, JSON.stringify(notes));
+    try {
+        localStorage.setItem(CALENDAR_NOTES_STORAGE_KEY, JSON.stringify(notes));
+    } catch (e) {
+        console.warn('Failed to write calendar notes to localStorage', e);
+    }
+
+    // update in-memory cache
+    calendarNotesCache = Array.isArray(notes) ? notes.slice() : [];
+
+    // persist to Supabase asynchronously
+    void persistCalendarNotes(calendarNotesCache);
+}
+
+async function loadCalendarNotesState() {
+    if (calendarNotesLoadPromise) return calendarNotesLoadPromise;
+
+    calendarNotesLoadPromise = (async () => {
+        // hydrate from localStorage first
+        try {
+            const stored = JSON.parse(localStorage.getItem(CALENDAR_NOTES_STORAGE_KEY) || '[]');
+            calendarNotesCache = Array.isArray(stored) ? stored : [];
+        } catch (e) {
+            calendarNotesCache = [];
+        }
+
+        if (!supabaseClient) return calendarNotesCache;
+
+        try {
+            const { data, error } = await supabaseClient
+                .from(CALENDAR_TABLE)
+                .select('calendar_id, date, type, title, priority, status, event_time, reminder_time, document_name, document_url, details, created_at')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                const msg = error.message || String(error);
+                console.warn('Failed to load calendar notes from Supabase:', msg);
+                showSupabaseError('Calendar load error: ' + msg);
+                return calendarNotesCache || [];
+            }
+
+            if (Array.isArray(data) && data.length) {
+                calendarNotesCache = data.map(row => ({
+                    id: String(row.calendar_id || '').trim() || `note_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
+                    date: normalizeCalendarDateString(row.date || ''),
+                    category: row.type || 'note',
+                    title: String(row.title || '').trim(),
+                    text: String(row.details || '').trim(),
+                    priority: row.priority || 'normal',
+                    status: row.status === 'done' ? 'done' : 'open',
+                    eventTime: String(row.event_time || '').trim(),
+                    reminderAt: String(row.reminder_time || '').trim(),
+                    documentName: String(row.document_name || '').trim(),
+                    documentUrl: String(row.document_url || '').trim(),
+                    createdAt: row.created_at || new Date().toISOString(),
+                    updatedAt: row.created_at || new Date().toISOString()
+                })).filter(n => n.date);
+
+                try { localStorage.setItem(CALENDAR_NOTES_STORAGE_KEY, JSON.stringify(calendarNotesCache)); } catch (e) {}
+            }
+
+            return calendarNotesCache || [];
+        } catch (e) {
+            console.warn('Unexpected calendar load error', e);
+            showSupabaseError('Calendar load unexpected: ' + String(e));
+            return calendarNotesCache || [];
+        }
+    })();
+
+    return calendarNotesLoadPromise;
+}
+
+async function persistCalendarNotes(notes) {
+    if (!supabaseClient) return;
+    if (!Array.isArray(notes)) return;
+
+    const newNotes = [];
+    const existingNotes = [];
+
+    (notes || []).forEach(n => {
+        const id = String(n.id || '').trim();
+        const row = {
+            date: n.date || null,
+            type: n.category || 'note',
+            title: n.title || null,
+            priority: n.priority || 'normal',
+            status: n.status || 'open',
+            event_time: n.eventTime || null,
+            reminder_time: n.reminderAt || null,
+            document_name: n.documentName || null,
+            document_url: n.documentUrl || null,
+            details: n.text || n.details || null,
+            created_at: n.createdAt || new Date().toISOString()
+        };
+
+        if (!id || id.startsWith('note_')) {
+            newNotes.push(row);
+        } else {
+            row.calendar_id = id;
+            existingNotes.push(row);
+        }
+    });
+
+    try {
+        if (newNotes.length) {
+            const { data: inserted, error: insertError } = await supabaseClient
+                .from(CALENDAR_TABLE)
+                .insert(newNotes)
+                .select('calendar_id, date, type, title, priority, status, event_time, reminder_time, document_name, document_url, details, created_at');
+
+            if (insertError) {
+                const msg = insertError.message || String(insertError);
+                console.warn('Failed to insert calendar notes:', msg);
+                showSupabaseError('Insert calendar error: ' + msg);
+            } else if (Array.isArray(inserted) && inserted.length) {
+                const existing = Array.isArray(calendarNotesCache) ? calendarNotesCache.filter(e => !String(e.id || '').startsWith('note_')) : [];
+                const mapped = inserted.map(r => ({
+                    id: String(r.calendar_id),
+                    date: normalizeCalendarDateString(r.date || ''),
+                    category: r.type || 'note',
+                    title: String(r.title || '').trim(),
+                    text: String(r.details || '').trim(),
+                    priority: r.priority || 'normal',
+                    status: r.status === 'done' ? 'done' : 'open',
+                    eventTime: String(r.event_time || '').trim(),
+                    reminderAt: String(r.reminder_time || '').trim(),
+                    documentName: String(r.document_name || '').trim(),
+                    documentUrl: String(r.document_url || '').trim(),
+                    createdAt: r.created_at || new Date().toISOString(),
+                    updatedAt: r.created_at || new Date().toISOString()
+                }));
+
+                calendarNotesCache = mapped.concat(existing);
+                try { localStorage.setItem(CALENDAR_NOTES_STORAGE_KEY, JSON.stringify(calendarNotesCache)); } catch (e) {}
+            }
+        }
+
+        if (existingNotes.length) {
+            const { error: upsertError } = await supabaseClient
+                .from(CALENDAR_TABLE)
+                .upsert(existingNotes, { onConflict: 'calendar_id' });
+
+            if (upsertError) {
+                const msg = upsertError.message || String(upsertError);
+                console.warn('Failed to upsert calendar notes:', msg);
+                showSupabaseError('Upsert calendar error: ' + msg);
+            }
+        }
+    } catch (e) {
+        console.warn('Unexpected error persisting calendar notes', e);
+        showSupabaseError('Persist calendar unexpected: ' + String(e));
+    }
 }
 
 function normalizeCalendarDateString(dateValue) {
     if (!dateValue) return '';
-    const date = new Date(dateValue);
+    const date = parseCalendarDateValue(dateValue);
     if (Number.isNaN(date.getTime())) return '';
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -1894,9 +2236,120 @@ function normalizeCalendarDateString(dateValue) {
     return `${year}-${month}-${day}`;
 }
 
+function parseCalendarDateValue(dateValue) {
+    if (!dateValue) {
+        return new Date('');
+    }
+
+    const raw = String(dateValue).trim();
+    const dateOnlyMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (dateOnlyMatch) {
+        const year = Number(dateOnlyMatch[1]);
+        const month = Number(dateOnlyMatch[2]) - 1;
+        const day = Number(dateOnlyMatch[3]);
+        return new Date(year, month, day);
+    }
+
+    return new Date(raw);
+}
+
+// Subscribe to Supabase realtime changes for calendar_tbl and update cache/UI
+function subscribeCalendarRealtime() {
+    if (!supabaseClient || typeof supabaseClient.channel !== 'function') return;
+
+    try {
+        const channel = supabaseClient
+            .channel('public:calendar_tbl')
+            .on('postgres_changes', { event: '*', schema: 'public', table: CALENDAR_TABLE }, (payload) => {
+                try {
+                    const ev = payload.eventType || payload.event || (payload.type && payload.type.toUpperCase());
+                    const newRow = payload.new || payload.record || payload.payload || null;
+                    const oldRow = payload.old || payload.previous || null;
+
+                    if (!calendarNotesCache) calendarNotesCache = Array.isArray(getCalendarNotes()) ? getCalendarNotes() : [];
+
+                    if (ev === 'INSERT') {
+                        if (newRow) {
+                            const note = {
+                                id: String(newRow.calendar_id || newRow.id || '').trim() || `note_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
+                                date: normalizeCalendarDateString(newRow.date || ''),
+                                category: newRow.type || 'note',
+                                title: String(newRow.title || '').trim(),
+                                text: String(newRow.details || '').trim(),
+                                priority: newRow.priority || 'normal',
+                                status: newRow.status === 'done' ? 'done' : 'open',
+                                eventTime: String(newRow.event_time || '').trim(),
+                                reminderAt: String(newRow.reminder_time || '').trim(),
+                                documentName: String(newRow.document_name || '').trim(),
+                                documentUrl: String(newRow.document_url || '').trim(),
+                                createdAt: newRow.created_at || new Date().toISOString(),
+                                updatedAt: newRow.created_at || new Date().toISOString()
+                            };
+
+                            // avoid duplicate
+                            const exists = calendarNotesCache.find(n => String(n.id) === String(note.id));
+                            if (!exists) {
+                                calendarNotesCache = [note].concat(calendarNotesCache || []);
+                                try { localStorage.setItem(CALENDAR_NOTES_STORAGE_KEY, JSON.stringify(calendarNotesCache)); } catch (e) {}
+                                renderCalendar();
+                                loadCalendarOverviewView(currentBoardLists);
+                            }
+                        }
+                    } else if (ev === 'UPDATE') {
+                        if (newRow) {
+                            const idKey = String(newRow.calendar_id || newRow.id || '').trim();
+                            let changed = false;
+                            calendarNotesCache = (calendarNotesCache || []).map(n => {
+                                if (String(n.id) === idKey) {
+                                    changed = true;
+                                    return {
+                                        ...n,
+                                        date: normalizeCalendarDateString(newRow.date || n.date),
+                                        category: newRow.type || n.category,
+                                        title: String(newRow.title || n.title).trim(),
+                                        text: String(newRow.details || n.text).trim(),
+                                        priority: newRow.priority || n.priority,
+                                        status: newRow.status === 'done' ? 'done' : (n.status || 'open'),
+                                        eventTime: String(newRow.event_time || n.eventTime || '').trim(),
+                                        reminderAt: String(newRow.reminder_time || n.reminderAt || '').trim(),
+                                        documentName: String(newRow.document_name || n.documentName || '').trim(),
+                                        documentUrl: String(newRow.document_url || n.documentUrl || '').trim(),
+                                        updatedAt: newRow.created_at || n.updatedAt
+                                    };
+                                }
+                                return n;
+                            });
+                            if (changed) {
+                                try { localStorage.setItem(CALENDAR_NOTES_STORAGE_KEY, JSON.stringify(calendarNotesCache)); } catch (e) {}
+                                renderCalendar();
+                                loadCalendarOverviewView(currentBoardLists);
+                            }
+                        }
+                    } else if (ev === 'DELETE') {
+                        if (oldRow) {
+                            const idKey = String(oldRow.calendar_id || oldRow.id || '').trim();
+                            const beforeLen = (calendarNotesCache || []).length;
+                            calendarNotesCache = (calendarNotesCache || []).filter(n => String(n.id) !== idKey);
+                            if (calendarNotesCache.length !== beforeLen) {
+                                try { localStorage.setItem(CALENDAR_NOTES_STORAGE_KEY, JSON.stringify(calendarNotesCache)); } catch (e) {}
+                                renderCalendar();
+                                loadCalendarOverviewView(currentBoardLists);
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Realtime calendar payload handling failed', e, payload);
+                }
+            })
+            .subscribe();
+    } catch (e) {
+        console.warn('Failed to subscribe to calendar realtime changes', e);
+    }
+}
+
 function getCalendarNotesForDay(year, month, day) {
     return getCalendarNotes().filter((note) => {
-        const noteDate = new Date(note.date);
+        const noteDate = parseCalendarDateValue(note.date);
         return !Number.isNaN(noteDate.getTime()) &&
             noteDate.getFullYear() === year &&
             noteDate.getMonth() === month &&
@@ -2860,6 +3313,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupCalendarOverviewControls();
     setupTablePaginationControls();
     bindTabLoadingIndicators();
+    await loadChecklistCheckedByState();
+    await loadCalendarNotesState();
+    // start realtime updates so DB changes reflect immediately in UI
+    subscribeCalendarRealtime();
     const addCalendarNoteBtn = document.querySelector('#addCalendarNoteBtn');
     const calendarNotesList = document.querySelector('#calendarNotesList');
     const calendarNoteType = document.querySelector('#calendarNoteType');

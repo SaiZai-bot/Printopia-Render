@@ -7,7 +7,7 @@ class Employee extends BaseController {
             'title' => 'Printopia - Employee Dashboard'
         );
 
-        return view('employee_view', $data);
+        return view('employee_tab/index', $data);
     }
 }
 ?>
