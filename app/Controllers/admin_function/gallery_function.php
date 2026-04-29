@@ -9,6 +9,7 @@
         const openEndpointBase = '<?= base_url('printopia/admin/gallery/open'); ?>';
         let currentCsrfHash = '<?= csrf_hash() ?>';
         const csrfTokenName = '<?= csrf_token() ?>';
+        const csrfCookieName = '<?= config('Security')->cookieName ?>';
 
         // UI Selectors
         const searchInput = document.querySelector('#gallerySearchInput');
@@ -58,6 +59,17 @@
             .replace(/\\/g, '/')
             .replace(/^\/+|\/+$/g, '')
             .replace(/\s+/g, '_');
+
+        const getCookieValue = (cookieName) => {
+            const encodedName = `${encodeURIComponent(cookieName)}=`;
+            const parts = document.cookie ? document.cookie.split('; ') : [];
+            for (const part of parts) {
+                if (part.startsWith(encodedName)) {
+                    return decodeURIComponent(part.substring(encodedName.length));
+                }
+            }
+            return '';
+        };
 
         const getMonthKey = () => {
             const now = new Date();
@@ -179,16 +191,17 @@
                             : `<div class="gallery-folder-file">${escapeHtml(ext)} FILE</div>`;
 
                         return `
-                            <article class="gallery-folder-item ${activeClass}">
+                            <article class="gallery-folder-item">
                                 ${thumb}
                                 <div class="gallery-folder-meta">
-                                    <div class="gallery-folder-name" title="${fileTitle}">${fileTitle}</div>
-                                    <div class="gallery-meta">
-                                        <span class="gallery-pill">${escapeHtml(ext)}</span>
-                                    </div>
+                                    <div class="gallery-folder-name">${fileTitle}</div>
                                 </div>
-                                <div class="gallery-folder-open">
-                                    <a href="${escapeHtml(openHref)}" target="_blank" rel="noopener noreferrer">Open File</a>
+                                <div class="gallery-folder-open" style="display:flex; gap:5px;">
+                                    <a href="${escapeHtml(openHref)}" target="_blank" style="flex:1;">Open</a>
+                                    <button type="button" onclick="deleteImage('${file.id}')" 
+                                            style="background:#ff4d4d; border:none; color:white; padding:5px 10px; border-radius:4px; cursor:pointer;">
+                                        🗑️
+                                    </button>
                                 </div>
                             </article>
                         `;
@@ -211,10 +224,68 @@
         };
 
         // --- EXPOSED GLOBAL FUNCTIONS (For HTML onclick events) ---
+
+        // 1. Single Image Deletion
+        window.deleteFolder = (folderName) => {
+            const filesInFolder = state.allFiles.filter(f => getFolderFromFile(f) === folderName);
+            const total = filesInFolder.length;
+            
+            document.getElementById('deleteModalTitle').innerText = "Delete Folder?";
+            document.getElementById('deleteModalDesc').innerText = `Deleting "${folderName}" and its ${total} files.`;
+            document.getElementById('deleteModal').style.display = 'flex';
+            
+            document.getElementById('confirmDeleteBtn').onclick = async () => {
+                const actions = document.getElementById('modalActions');
+                const loader = document.getElementById('deleteLoader');
+                const desc = document.getElementById('deleteModalDesc');
+                const icon = document.getElementById('modalIcon');
+
+                // 1. Enter Loading State
+                actions.style.display = 'none'; // Hide buttons
+                loader.style.display = 'block'; // Show spinner
+                icon.innerText = "⏳";
+
+                let count = 0;
+                for (const file of filesInFolder) {
+                    count++;
+                    // Update progress feedback
+                    desc.innerText = `Deleting file ${count} of ${total}...`;
+                    
+                    fileIdToDelete = file.id;
+                    await executeDelete(true); 
+                }
+
+                // 2. Success Feedback
+                icon.innerText = "✅";
+                loader.style.display = 'none';
+                document.getElementById('deleteModalTitle').innerText = "Deleted!";
+                desc.innerText = "Folder and all contents have been removed.";
+                
+                // Brief delay so they see the "Success" state before it closes
+                setTimeout(() => {
+                    window.closeDeleteModal();
+                    // Reset modal for next use
+                    actions.style.display = 'flex';
+                    icon.innerText = "⚠️";
+                    loadGalleryFiles();
+                }, 1500);
+            };
+        };
+
+        // Also update deleteImage to show a small loader on the button
         window.deleteImage = (id) => {
             fileIdToDelete = id;
+            document.getElementById('deleteModalTitle').innerText = "Delete Design?";
+            document.getElementById('deleteModalDesc').innerText = "This action cannot be undone.";
             document.getElementById('deleteModal').style.display = 'flex';
-            document.getElementById('confirmDeleteBtn').onclick = executeDelete;
+            
+            document.getElementById('confirmDeleteBtn').onclick = async () => {
+                const btn = document.getElementById('confirmDeleteBtn');
+                btn.disabled = true;
+                btn.innerText = "Deleting...";
+                
+                await executeDelete(false); // This calls closeDeleteModal and loadGalleryFiles inside
+            };
         };
 
         window.closeDeleteModal = () => {
@@ -222,55 +293,34 @@
             fileIdToDelete = null;
         };
 
-        async function executeDelete() {
+        // 3. The Core Delete Logic (Shared by both)
+        async function executeDelete(isBatch = false) {
             if (!fileIdToDelete) return;
 
-            // 1. Visual Feedback: Disable buttons and show loading state
-            const confirmBtn = document.getElementById('confirmDeleteBtn');
-            const cancelBtn = confirmBtn.previousElementSibling; // The Cancel button
-            const originalText = confirmBtn.innerText;
-            
-            confirmBtn.disabled = true;
-            confirmBtn.innerText = 'Deleting...';
-            confirmBtn.style.opacity = '0.7';
-            confirmBtn.style.cursor = 'not-allowed';
-            cancelBtn.style.display = 'none'; // Hide cancel to prevent double actions
-
-            const formData = new FormData();
-            formData.append(csrfTokenName, currentCsrfHash);
-
             try {
-                const response = await fetch(`<?= base_url('printopia/admin/gallery/delete'); ?>/${fileIdToDelete}`, {
+                const response = await fetch(`<?= base_url('printopia/admin/gallery/delete') ?>/${fileIdToDelete}`, {
                     method: 'POST',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    body: formData
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': currentCsrfHash
+                    }
                 });
 
                 const result = await response.json();
+                
+                // Update CSRF token for the next request
                 if (result.token) currentCsrfHash = result.token;
 
                 if (result.status === 'success') {
-                    window.closeDeleteModal();
-                    loadGalleryFiles(); 
-                } else {
-                    alert('Error: ' + (result.message || 'Unknown error'));
-                    // Reset UI if it fails
-                    confirmBtn.disabled = false;
-                    confirmBtn.innerText = originalText;
-                    confirmBtn.style.opacity = '1';
-                    confirmBtn.style.cursor = 'pointer';
-                    cancelBtn.style.display = 'block';
+                    if (!isBatch) {
+                        window.closeDeleteModal();
+                        loadGalleryFiles();
+                    }
+                    return true;
                 }
             } catch (error) {
                 console.error('Delete failed:', error);
-                alert('Connection error. Please try again.');
-                
-                // Reset UI on network error
-                confirmBtn.disabled = false;
-                confirmBtn.innerText = originalText;
-                confirmBtn.style.opacity = '1';
-                confirmBtn.style.cursor = 'pointer';
-                cancelBtn.style.display = 'block';
+                return false;
             }
         }
 
@@ -290,26 +340,30 @@
             const typeLabel = distinctTypes.join(', ') || 'FILE';
 
             const previewHtml = (coverFile && isImageFile(coverFile.format))
-                ? `<img class="gallery-thumb" src="${coverUrl}" alt="${safeFolder}" loading="lazy">`
-                : `<div class="gallery-thumb-file">${escapeHtml(typeLabel)} FILE</div>`;
+                    ? `<img class="gallery-thumb" src="${coverUrl}" alt="${safeFolder}" loading="lazy">`
+                    : `<div class="gallery-thumb-file"><span>${escapeHtml(typeLabel)}</span></div>`;
 
             return `
-                <article class="gallery-card">
-                    ${previewHtml}
-                    <div class="gallery-card-body">
-                        <h4 title="${safeFolder}">${safeFolder}</h4>
-                        <div class="gallery-meta">
-                            <span class="gallery-pill">📁 Folder</span>
-                            <span class="gallery-pill">${imageCount} file${imageCount === 1 ? '' : 's'}</span>
-                            <span class="gallery-pill">${escapeHtml(typeLabel)}</span>
+                    <article class="gallery-card" style="position:relative;">
+                        <button type="button" onclick="deleteFolder('${safeFolder}')" 
+                                style="position:absolute; top:10px; right:10px; z-index:5; background:rgba(220,53,69,0.9); border:none; border-radius:50%; width:30px; height:30px; color:white; cursor:pointer;" 
+                                title="Delete Folder">✕</button>
+                        <div class="gallery-thumb-wrapper"> ${previewHtml} </div>
+                        <div class="gallery-card-body">
+                            <h4 title="${safeFolder}">${safeFolder}</h4>
+                            <div class="gallery-meta">
+                                <span class="gallery-pill">📁 Folder</span>
+                                <span class="gallery-pill">${imageCount} files</span>
+                            </div>
                         </div>
-                    </div>
-                    <div class="gallery-card-footer" style="display: flex; gap: 8px;">
-                        <button type="button" class="gallery-view-btn gallery-open-folder-btn" data-folder="${safeFolder}" style="flex: 1;">Open Folder</button>
-                    </div>
-                </article>
-            `;
-        };
+                        <div class="gallery-card-footer">
+                            <button type="button" class="gallery-view-btn gallery-open-folder-btn" data-folder="${safeFolder}">
+                                Open Folder
+                            </button>
+                        </div>
+                    </article>
+                `;
+            };
 
         const renderPagination = (totalItems) => {
             const totalPages = Math.max(1, Math.ceil(totalItems / state.perPage));
@@ -403,20 +457,37 @@
 
         const loadGalleryFiles = async () => {
             try {
-                const response = await fetch(endpoint, { headers: { 'Accept': 'application/json' } });
-                const payload = await response.json();
-                state.allFiles = Array.isArray(payload.files) ? payload.files : [];
+                // Pointing specifically to your table: gallery_designs
+                const { data, error } = await supabaseClient
+                    .from('gallery_designs')
+                    .select('*')
+                    .order('created_at', { ascending: false });
 
-                const summary = payload.summary || {};
-                metricTotal.textContent = String(summary.totalImages || 0);
-                metricStorage.textContent = formatStorageMB(Number(summary.storageBytes || 0));
-                metricCategories.textContent = String(new Set(state.allFiles.map(f => getFolderFromFile(f))).size || 0);
-                metricMonth.textContent = String(summary.thisMonth || 0);
+                if (error) throw error;
 
+                // Populate our state with Supabase data
+                state.allFiles = data || [];
+
+                // Calculate Metrics for the top boxes
+                const totalBytes = state.allFiles.reduce((sum, file) => sum + (Number(file.bytes) || 0), 0);
+                const thisMonthCount = state.allFiles.filter(file => {
+                    const date = new Date(file.created_at);
+                    const now = new Date();
+                    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+                }).length;
+
+                if (metricTotal) metricTotal.textContent = state.allFiles.length;
+                if (metricStorage) metricStorage.textContent = (totalBytes / (1024 * 1024)).toFixed(2);
+                if (metricCategories) metricCategories.textContent = new Set(state.allFiles.map(f => getFolderFromFile(f))).size;
+                if (metricMonth) metricMonth.textContent = thisMonthCount;
+
+                // Re-run filters and rendering
                 fillFilterOptions();
                 applyFilters();
+
             } catch (error) {
-                grid.innerHTML = '<div class="gallery-empty">Unable to load files. Check connection.</div>';
+                console.error('Supabase Load Error:', error);
+                if (grid) grid.innerHTML = '<div class="gallery-empty">Error connecting to gallery_designs table.</div>';
             }
         };
 
@@ -431,9 +502,16 @@
             const desiredFolder = normalizeFolderValue(uploadFolderInput?.value) || state.uploadFolder;
             state.uploadFolder = desiredFolder || '';
 
-            if (!state.uploadFolder) {
-                alert('Please enter a Target Folder before uploading.');
+            const isManualMode = (folderConventionSelect?.value || 'client-month') === 'manual';
+
+            if (!state.uploadFolder && isManualMode) {
+                alert('Please enter a Target Folder when using Manual Path.');
                 uploadFolderInput?.focus();
+                return;
+            }
+
+            if (!state.uploadFolder) {
+                alert('Unable to determine upload folder. Please try again.');
                 return;
             }
 
@@ -457,24 +535,36 @@
                 });
             }
             if (!error && result && result.event === "close" && uploadQueue.length > 0) {
+                const csrfFromCookie = getCookieValue(csrfCookieName);
+                const csrfToSend = csrfFromCookie || currentCsrfHash;
+
                 fetch(saveEndpoint, {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': currentCsrfHash
+                        'X-CSRF-TOKEN': csrfToSend
                     },
                     body: JSON.stringify(uploadQueue)
                 })
-                .then(res => res.json())
-                .then((data) => {
+                .then(async (res) => {
+                    const data = await res.json();
                     if (data.token) currentCsrfHash = data.token;
+
+                    if (!res.ok || data.status !== 'success') {
+                        const message = data.message || `Failed to save upload (HTTP ${res.status}).`;
+                        throw new Error(message);
+                    }
+
                     uploadQueue = [];
                     state.autoBatchKey = '';
                     refreshUploadFolderUI();
-                    loadGalleryFiles(); 
+                    loadGalleryFiles();
                 })
-                .catch(err => console.error('Save failed:', err));
+                .catch((err) => {
+                    console.error('Save failed:', err);
+                    alert(`Upload completed but gallery save failed: ${err.message}`);
+                });
             }
             });
 
@@ -556,7 +646,25 @@
             }
         });
 
-        refreshUploadFolderUI();
-        loadGalleryFiles();
+        let galleryDataInitialized = false;
+        const initializeGalleryData = () => {
+            if (galleryDataInitialized) {
+                return;
+            }
+            galleryDataInitialized = true;
+            refreshUploadFolderUI();
+            loadGalleryFiles();
+        };
+
+        const gallerySection = document.getElementById('gallery-management');
+        if (gallerySection && gallerySection.classList.contains('active')) {
+            initializeGalleryData();
+        }
+
+        document.addEventListener('printopia:section-opened', (event) => {
+            if (event?.detail?.sectionId === 'gallery-management') {
+                initializeGalleryData();
+            }
+        });
     });
 </script>

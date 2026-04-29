@@ -154,13 +154,24 @@
 
         <div class="actions">
             <?php if (session()->get('user_name')): ?>
+                <?php
+                    $sessionRoleKey = strtolower(trim((string) (session()->get('role_key') ?? '')));
+                    $sessionRoleId = (int) (session()->get('role_id') ?? 0);
+                    $dashboardPath = 'customer';
+
+                    if ($sessionRoleKey === 'admin' || $sessionRoleId === 1) {
+                        $dashboardPath = 'admin';
+                    } elseif ($sessionRoleKey === 'employee' || $sessionRoleId === 2) {
+                        $dashboardPath = 'employee';
+                    }
+                ?>
                 <div class="user-menu-container" style="position: relative;" id="userMenu">
                     <div class="user-chip">
                         <div class="user-icon"><?= strtoupper(substr(session()->get('user_name'), 0, 1)) ?></div>
                         <span style="font-weight: 800; color: var(--brand-dark); font-size: 0.9rem;"><?= esc(session()->get('user_name')) ?></span>
                     </div>
                     <div class="dropdown-menu-custom" style="position: absolute; right: 0; background: white; min-width: 160px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); border-radius: 8px; display: none; overflow: hidden; z-index: 100;">
-                        <a href="<?= base_url('customer') ?>" style="display: block; padding: 12px; color: var(--brand-dark); text-decoration: none; font-weight: 700;">Dashboard</a>
+                        <a href="<?= base_url($dashboardPath) ?>" style="display: block; padding: 12px; color: var(--brand-dark); text-decoration: none; font-weight: 700;">Dashboard</a>
                         <a href="<?= base_url('logout') ?>" style="display: block; padding: 12px; color: var(--brand-red); text-decoration: none; font-weight: 700; border-top: 1px solid #eee;">Logout</a>
                     </div>
                 </div>

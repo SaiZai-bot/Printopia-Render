@@ -10,12 +10,60 @@ class Index extends BaseController {
         return view('landing_view', $data);
     }
 
-    public function customOrder() {
+    public function customPrints() {
         $data = array(
-            'title' => 'Custom Order - Printopia'
+            'title' => 'Custom Prints - Printopia'
         );
 
-        return view('custom_order_view', $data);
+        return view('custom_prints_view', $data);
+    }
+
+    public function paperPrints() { 
+        $data = array(
+            'title' => 'Paper Prints - Printopia'
+        );
+
+        return view('paper_prints_view', $data);
+    }
+
+    public function customTshirt() { 
+        $data = array(
+            'title' => 'Custom T-Shirts - Printopia'
+        );
+
+        return view('custom_tshirt_view', $data);
+    }
+
+    public function customMug() { 
+        $data = array(
+            'title' => 'Custom Mugs - Printopia'
+        );
+
+        return view('custom_mug_view', $data);
+    }
+
+    public function customPlaque() { 
+        $data = array(
+            'title' => 'Custom Plaques - Printopia'
+        );
+
+        return view('custom_plaque_view', $data);
+    }
+
+    public function customTotebag() { 
+        $data = array(
+            'title' => 'Custom Tote Bags - Printopia'
+        );
+
+        return view('custom_totebag_view', $data);
+    }
+
+    public function customPoster() { 
+        $data = array(
+            'title' => 'Custom Posters - Printopia'
+        );
+
+        return view('custom_poster_view', $data);
     }
 }
 ?>

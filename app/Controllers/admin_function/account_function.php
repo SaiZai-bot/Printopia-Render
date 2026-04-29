@@ -13,6 +13,12 @@
         const listEl = document.querySelector('#accountList');
         const searchInput = document.querySelector('#accountSearchInput');
         const roleFilter = document.querySelector('#accountRoleFilter');
+        const paginationWrap = document.querySelector('#accountPagination');
+        const paginationSummary = document.querySelector('#accountPaginationSummary');
+        const paginationPageInfo = document.querySelector('#accountPaginationPageInfo');
+        const paginationPrev = document.querySelector('#accountPaginationPrev');
+        const paginationNext = document.querySelector('#accountPaginationNext');
+        const paginationPageSize = document.querySelector('#accountPaginationPageSize');
         const addBtn = document.querySelector('#accountAddBtn');
         const createModal = document.querySelector('#accountCreateModal');
         const viewModal = document.querySelector('#accountViewModal');
@@ -40,6 +46,8 @@
         const viewEmailEl = document.querySelector('#accountViewEmail');
         const viewPhoneEl = document.querySelector('#accountViewPhone');
         const viewLastEnteredEl = document.querySelector('#accountViewLastEntered');
+        const viewEmployeeRoleRow = document.querySelector('#accountViewEmployeeRoleRow');
+        const viewEmployeeRoleEl = document.querySelector('#accountViewEmployeeRole');
         const deleteBtn = document.createElement('button');
         deleteBtn.type = 'button';
         deleteBtn.id = 'accountDeleteBtn';
@@ -50,11 +58,78 @@
         let editAccountId = null;
         let modalMode = 'create';
         let accounts = [];
+        let accountPage = 1;
+        let accountPageSize = 8;
+
+        const ensureRootPositioned = () => {
+            const computedPosition = window.getComputedStyle(root).position;
+            if (computedPosition === 'static') {
+                root.style.position = 'relative';
+            }
+        };
+
+        const createLoadingOverlay = (labelText) => {
+            ensureRootPositioned();
+
+            const overlay = document.createElement('div');
+            overlay.style.position = 'absolute';
+            overlay.style.inset = '0';
+            overlay.style.display = 'none';
+            overlay.style.alignItems = 'center';
+            overlay.style.justifyContent = 'center';
+            overlay.style.background = 'rgba(248, 251, 255, 0.86)';
+            overlay.style.backdropFilter = 'blur(1px)';
+            overlay.style.zIndex = '6';
+
+            const card = document.createElement('div');
+            card.style.display = 'inline-flex';
+            card.style.alignItems = 'center';
+            card.style.gap = '10px';
+            card.style.padding = '10px 14px';
+            card.style.border = '1px solid #d7e1f0';
+            card.style.borderRadius = '10px';
+            card.style.background = '#ffffff';
+            card.style.boxShadow = '0 8px 18px rgba(16, 34, 79, 0.12)';
+
+            const spinner = document.createElement('span');
+            spinner.style.width = '16px';
+            spinner.style.height = '16px';
+            spinner.style.border = '2px solid #c7d5ec';
+            spinner.style.borderTopColor = '#2f66c9';
+            spinner.style.borderRadius = '50%';
+            spinner.animate(
+                [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
+                { duration: 900, iterations: Infinity }
+            );
+
+            const text = document.createElement('span');
+            text.style.color = '#2f466e';
+            text.style.fontSize = '0.86rem';
+            text.style.fontWeight = '700';
+            text.textContent = labelText;
+
+            card.appendChild(spinner);
+            card.appendChild(text);
+            overlay.appendChild(card);
+            root.appendChild(overlay);
+
+            return {
+                setLoading: (isLoading, nextText) => {
+                    if (nextText) {
+                        text.textContent = nextText;
+                    }
+                    overlay.style.display = isLoading ? 'flex' : 'none';
+                }
+            };
+        };
+
+        const accountLoading = createLoadingOverlay('Loading accounts...');
 
         /**
          * Load accounts from Supabase API
          */
         const loadAccounts = async () => {
+            accountLoading.setLoading(true, 'Loading accounts...');
             try {
                 const response = await fetch(API_LIST);
                 if (!response.ok) {
@@ -64,28 +139,42 @@
                 
                 if (result.success && Array.isArray(result.data)) {
                     // Map database fields to UI model
-                    accounts = result.data.map(user => ({
-                        id: user.user_id,
-                        user_id: user.user_id,
-                        firstName: user.first_name || '',
-                        lastName: user.last_name || '',
-                        name: `${user.first_name} ${user.last_name}`.trim(),
-                        email: user.email || '',
-                        phone: user.phone_number || '',
-                        role: user.role_id || 'user',
-                        middlewareName: user.middle_name || '',
-                        password: user.password || '',
-                        dateCreated: user.date_created || '',
-                        dateUpdated: user.date_updated || '',
-                        lastEntered: user.last_entered || user.date_updated || '',
-                    }));
+                    accounts = result.data.map(user => {
+                        // Convert numeric role_id to string role name
+                        let roleName = 'user'; // default
+                        if (user.role_id === 2 || user.role_id === '2') {
+                            roleName = 'employee';
+                        }
+                        
+                        return {
+                            id: user.user_id,
+                            user_id: user.user_id,
+                            firstName: user.first_name || '',
+                            lastName: user.last_name || '',
+                            name: `${user.first_name} ${user.last_name}`.trim(),
+                            email: user.email || '',
+                            phone: user.phone_number || '',
+                            role: roleName,
+                            roleId: user.role_id,
+                            employeeRole: user.employee_role || '',
+                            employeeRoleOther: user.employee_role_other || '',
+                            middlewareName: user.middle_name || '',
+                            password: user.password || '',
+                            dateCreated: user.date_created || '',
+                            dateUpdated: user.date_updated || '',
+                            lastEntered: user.last_entered || user.date_updated || '',
+                        };
+                    });
+
+                    accountPage = 1;
                     render();
                 } else {
                     showErrorMessage('Failed to load accounts: Invalid response format');
                 }
             } catch (error) {
-                log_message('error', `Account load error: ${error.message}`);
                 showErrorMessage(`Failed to load accounts: ${error.message}`);
+            } finally {
+                accountLoading.setLoading(false);
             }
         };
 
@@ -191,22 +280,22 @@
             const lastName = account?.lastName || '';
             const email = account?.email || '';
             const phone = account?.phone || '';
-            const role = account?.role || 'user';
+            const role = account?.role || 'user';  // role is now string 'user' or 'employee'
             const middleName = account?.middlewareName || '';
+            const employeeRole = account?.employeeRole || '';
+            const employeeRoleOther = account?.employeeRoleOther || '';
 
             if (createFirstNameInput) createFirstNameInput.value = firstName;
             if (createLastNameInput) createLastNameInput.value = lastName;
             if (createEmailInput) createEmailInput.value = email;
             if (createPhoneInput) createPhoneInput.value = phone;
-            if (createRoleInput) createRoleInput.value = role;
+            if (createRoleInput) createRoleInput.value = role;  // role is already 'user' or 'employee'
 
-            // For now, we'll assume role_id values map to 'user' or 'employee'
-            // This can be enhanced based on actual role_id values in the database
-
+            // Load employee role fields if employee
             if (employeeRoleSelectInput) {
-                employeeRoleSelectInput.value = '';
+                employeeRoleSelectInput.value = employeeRole;
                 if (employeeRoleOtherInput) {
-                    employeeRoleOtherInput.value = '';
+                    employeeRoleOtherInput.value = employeeRoleOther;
                 }
             }
 
@@ -262,6 +351,20 @@
             return raw;
         };
 
+        const formatEmployeeRoleForDisplay = (value) => {
+            if (!value) return '-';
+            
+            const roleMap = {
+                'production': 'Production Staff',
+                'designer': 'Designer',
+                'operator': 'Machine Operator',
+                'quality-control': 'Quality Control',
+                'others': 'Other'
+            };
+            
+            return roleMap[value] || value;
+        };
+
         const render = () => {
             const query = (searchInput.value || '').trim().toLowerCase();
             const selectedRole = roleFilter.value;
@@ -271,15 +374,58 @@
                     account.name.toLowerCase().includes(query) ||
                     account.email.toLowerCase().includes(query);
                 const matchesRole = selectedRole === 'all' || account.role === selectedRole;
+
                 return matchesQuery && matchesRole;
             });
+
+            const totalRows = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalRows / accountPageSize));
+            if (accountPage > totalPages) {
+                accountPage = totalPages;
+            }
+            if (accountPage < 1) {
+                accountPage = 1;
+            }
+
+            const startIndex = (accountPage - 1) * accountPageSize;
+            const pagedAccounts = filtered.slice(startIndex, startIndex + accountPageSize);
+
+            if (paginationWrap) {
+                paginationWrap.style.display = totalRows ? 'flex' : 'none';
+            }
+
+            if (paginationSummary) {
+                if (!totalRows) {
+                    paginationSummary.textContent = 'Showing 0-0 of 0 accounts';
+                } else {
+                    const from = startIndex + 1;
+                    const to = Math.min(startIndex + pagedAccounts.length, totalRows);
+                    paginationSummary.textContent = `Showing ${from}-${to} of ${totalRows} accounts`;
+                }
+            }
+
+            if (paginationPageInfo) {
+                paginationPageInfo.textContent = `Page ${accountPage} of ${totalPages}`;
+            }
+
+            if (paginationPrev) {
+                paginationPrev.disabled = accountPage <= 1;
+            }
+
+            if (paginationNext) {
+                paginationNext.disabled = accountPage >= totalPages;
+            }
+
+            if (paginationPageSize && paginationPageSize.value !== String(accountPageSize)) {
+                paginationPageSize.value = String(accountPageSize);
+            }
 
             if (!filtered.length) {
                 listEl.innerHTML = '<div class="account-empty">No account matched your filters.</div>';
                 return;
             }
 
-            listEl.innerHTML = filtered.map((account) => `
+            listEl.innerHTML = pagedAccounts.map((account) => `
                 <article class="account-item" data-id="${account.id}" data-open-account="${account.id}" tabindex="0" role="button" aria-label="View or edit ${escapeHtml(account.name)}">
                     <div>
                         <strong>${escapeHtml(account.name)}</strong>
@@ -294,6 +440,11 @@
         };
 
         addBtn.addEventListener('click', () => {
+            setModalContext('create');
+            setModalOpen(true);
+
+            // Defer form reset work to the next frame so modal paint is immediate.
+            requestAnimationFrame(() => {
             createForm?.reset();
             if (createRoleInput) {
                 createRoleInput.value = 'user';
@@ -304,9 +455,8 @@
             if (employeeRoleOtherInput) {
                 employeeRoleOtherInput.value = '';
             }
-            setModalContext('create');
             updateEmployeeRoleVisibility();
-            setModalOpen(true);
+            });
         });
 
         createRoleInput?.addEventListener('change', updateEmployeeRoleVisibility);
@@ -338,9 +488,22 @@
             const role = (createRoleInput?.value || 'user').trim();
             const password = createPasswordInput?.value || '';
             const confirmPassword = createConfirmPasswordInput?.value || '';
+            const employeeRole = (employeeRoleSelectInput?.value || '').trim();
+            const employeeRoleOther = (employeeRoleOtherInput?.value || '').trim();
 
             if (!firstName || !lastName || !email || !phone) {
                 alert('Please fill in all required fields.');
+                return;
+            }
+
+            // Validate employee role when account type is employee
+            if (role === 'employee' && !employeeRole) {
+                alert('Please select an employee role.');
+                return;
+            }
+
+            if (role === 'employee' && employeeRole === 'others' && !employeeRoleOther) {
+                alert('Please specify the employee role.');
                 return;
             }
 
@@ -363,6 +526,14 @@
                     phone_number: phone,
                     role_id: role,
                 };
+
+                // Add employee role fields if account is employee
+                if (role === 'employee') {
+                    payload.employee_role = employeeRole;
+                    if (employeeRole === 'others') {
+                        payload.employee_role_other = employeeRoleOther;
+                    }
+                }
 
                 if (password) {
                     payload.password = password;
@@ -402,6 +573,7 @@
                             email,
                             phone,
                             role,
+                            employeeRole: role === 'employee' ? employeeRole : null,
                         }
                     };
 
@@ -444,6 +616,25 @@
             if (viewEmailEl) viewEmailEl.textContent = account.email || '-';
             if (viewPhoneEl) viewPhoneEl.textContent = account.phone || '-';
             if (viewLastEnteredEl) viewLastEnteredEl.textContent = formatDateForDisplay(account.lastEntered || '');
+            
+            // Show employee role only if account is employee
+            if (viewEmployeeRoleRow) {
+                if (account.role === 'employee' && account.employeeRole) {
+                    viewEmployeeRoleRow.style.display = '';
+                    if (viewEmployeeRoleEl) {
+                        viewEmployeeRoleEl.textContent = formatEmployeeRoleForDisplay(account.employeeRole);
+                    }
+                    // If it's "others", append the custom role
+                    if (account.employeeRole === 'others' && account.employeeRoleOther) {
+                        if (viewEmployeeRoleEl) {
+                            viewEmployeeRoleEl.textContent = account.employeeRoleOther;
+                        }
+                    }
+                } else {
+                    viewEmployeeRoleRow.style.display = 'none';
+                }
+            }
+            
             setViewModalOpen(true);
         };
 
@@ -486,8 +677,34 @@
             }
         });
 
-        searchInput.addEventListener('input', render);
-        roleFilter.addEventListener('change', render);
+            searchInput.addEventListener('input', () => {
+                accountPage = 1;
+                render();
+            });
+            roleFilter.addEventListener('change', () => {
+                accountPage = 1;
+                render();
+            });
+
+            paginationPrev?.addEventListener('click', () => {
+                if (accountPage <= 1) {
+                    return;
+                }
+                accountPage -= 1;
+                render();
+            });
+
+            paginationNext?.addEventListener('click', () => {
+                accountPage += 1;
+                render();
+            });
+
+            paginationPageSize?.addEventListener('change', () => {
+                const parsed = Number.parseInt(paginationPageSize.value, 10);
+                accountPageSize = Number.isFinite(parsed) && parsed > 0 ? parsed : 8;
+                accountPage = 1;
+                render();
+            });
 
         // Add delete button to modal actions
         const modalActions = document.querySelector('.account-modal-actions');
@@ -502,7 +719,24 @@
             deleteAccount(editAccountId);
         });
 
-        // Initial load
-        loadAccounts();
+        let accountDataInitialized = false;
+        const initializeAccountData = () => {
+            if (accountDataInitialized) {
+                return;
+            }
+            accountDataInitialized = true;
+            loadAccounts();
+        };
+
+        const accountSection = document.getElementById('account-management');
+        if (accountSection && accountSection.classList.contains('active')) {
+            initializeAccountData();
+        }
+
+        document.addEventListener('printopia:section-opened', (event) => {
+            if (event?.detail?.sectionId === 'account-management') {
+                initializeAccountData();
+            }
+        });
     });
 </script>
