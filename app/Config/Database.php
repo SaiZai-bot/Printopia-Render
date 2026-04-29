@@ -26,10 +26,10 @@ class Database extends Config
      */
     public array $default = [
         'DSN'          => '',
-        'hostname'     => 'aws-1-ap-southeast-2.pooler.supabase.com',
-        'username'     => 'postgres.minktbutnmxwcinfxwpa',
-        'password'     => 'zaizaisai20050412',
-        'database'     => 'postgres',
+        'hostname'     => '',
+        'username'     => '',
+        'password'     => '',
+        'database'     => '',
         'DBDriver'     => 'Postgre',
         'DBPrefix'     => '',
         'pConnect'     => false,
@@ -41,9 +41,8 @@ class Database extends Config
         'strictOn'     => false,
         'encrypt'      => true,
         'compress'     => false,
-        'strictOn'     => false,
         'failover'     => [],
-        'port'         => 6543,
+        'port'         => 5432,
         'numberNative' => false,
         'foundRows'    => false,
         'dateFormat'   => [

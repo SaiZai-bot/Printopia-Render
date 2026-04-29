@@ -63,7 +63,6 @@ $routes->get('Printopia/custom-totebags', 'Index::customTotebag');
 $routes->get('printopia/custom-posters', 'Index::customPoster');
 $routes->get('Printopia/custom-posters', 'Index::customPoster');
 $routes->get('printopia/admin', 'Admin::index');
-$routes->get('Printopia/admin', 'Admin::index');
 $routes->get('printopia/employee', 'Employee::index');
 $routes->get('Printopia/employee', 'Employee::index');
 // $routes->get('printopia/admin/gallery/files', 'Admin::galleryFiles');
@@ -168,3 +167,5 @@ $routes->post('chat/send', 'Chat::send');
 // FOR TEST
 $routes->get('/test', 'Test::index');
 $routes->get('/hash', 'Test::hashing');
+$routes->get('/testdb', 'Test::testDb');
+$routes->get('/getTable', 'Test::getTable');
