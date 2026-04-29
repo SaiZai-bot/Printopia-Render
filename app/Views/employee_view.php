@@ -1,4 +1,7 @@
-﻿<?= view('include/head_view', ['title' => $title]); ?>
+﻿<?php $title = $title ?? 'Printopia - Employee Dashboard'; ?>
+<?php $employeeName = $employeeName ?? (session()->get('user_name') ?? 'Employee User'); ?>
+<?php $employeeRole = $employeeRole ?? (session()->get('role_name') ?? 'Employee'); ?>
+<?= view('include/head_view', ['title' => $title]); ?>
 
     <style>
         .dashboard {
@@ -685,6 +688,7 @@
     </main>
 
     <?= view('include/foot_view'); ?>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <div class="employee-task-modal" id="employeeTaskModal" aria-hidden="true">
         <div class="employee-task-modal-card">

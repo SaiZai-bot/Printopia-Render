@@ -605,16 +605,18 @@
     </style>
 </head>
 <body>
-    <?= view('include/nav_view', ['activePage' => '', 'userLabel' => 'Employee User']); ?>
+    <?php $employeeName = $employeeName ?? (session()->get('user_name') ?? 'Employee User'); ?>
+    <?php $employeeRole = $employeeRole ?? (session()->get('role_name') ?? 'Employee'); ?>
+    <?= view('include/nav_view', ['activePage' => '', 'userLabel' => $employeeName]); ?>
 
     <main class="dashboard">
         <div class="container dashboard-grid">
             <aside class="sidebar">
                 <div class="profile">
-                    <div class="profile-avatar">EMP</div>
+                    <div class="profile-avatar"><?= strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $employeeName), 0, 3) ?: 'EMP'); ?></div>
                     <div>
-                        <h4>Employee User</h4>
-                        <span class="badge">Employee</span>
+                        <h4><?= esc($employeeName); ?></h4>
+                        <span class="badge"><?= esc($employeeRole); ?></span>
                     </div>
                 </div>
 
@@ -645,47 +647,12 @@
                 <?= view('employee_tab/task_tab'); ?>
                 <?= view('employee_tab/notification_tab'); ?>
 
-                <div class="tab-section" id="tab-calendar-management">
-                    <?= view('admin_tab/calendar_tab'); ?>
-                </div>
-
-                <div class="tab-section" id="tab-notification-management">
-                    <?= view('admin_tab/notification_tab'); ?>
-                </div>
-
-                <div class="tab-section" id="tab-gallery-management">
-                    <?= view('admin_tab/gallery_tab'); ?>
-                </div>
-
-                <div class="tab-section" id="tab-order-management">
-                    <?= view('admin_tab/order_tab'); ?>
-                </div>
-
-                <div class="tab-section" id="tab-inventory-management">
-                    <?= view('admin_tab/inventory_tab'); ?>
-                </div>
-
-                <div class="tab-section" id="tab-account-management">
-                    <?= view('admin_tab/account_tab'); ?>
-                </div>
-
-                <div class="tab-section" id="tab-task-management">
-                    <?= view('admin_tab/task_tab'); ?>
-                </div>
-
-                <div class="tab-section" id="tab-discount-management">
-                    <?= view('admin_tab/discount_tab'); ?>
-                </div>
-
-                <div class="tab-section" id="tab-control-management">
-                    <?= view('admin_tab/control_tab'); ?>
-                </div>
-
             </section>
         </div>
     </main>
 
     <?= view('include/foot_view'); ?>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <div class="employee-task-modal" id="employeeTaskModal" aria-hidden="true">
         <div class="employee-task-modal-card">

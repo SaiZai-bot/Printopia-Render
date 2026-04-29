@@ -247,6 +247,149 @@ class Admin extends BaseController {
         ])->setStatusCode(500);
     }
 
+    // Server-side proxy: load all task_status_tbl entries (for employee pages)
+    public function taskStatusLoad()
+    {
+        $supabaseUrl = 'https://minktbutnmxwcinfxwpa.supabase.co';
+        $supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+
+        $ch = curl_init($supabaseUrl . '/rest/v1/task_status_tbl?select=card_id,item_id,checker_name,check_at');
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'apikey: ' . $supabaseKey,
+            'Authorization: Bearer ' . $supabaseKey,
+            'Content-Type: application/json'
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        return $this->response->setStatusCode($httpCode ?: 200)->setContentType('application/json')->setBody($response);
+    }
+
+    // Get specific task_status row id by card_id + item_id
+    public function taskStatusGet()
+    {
+        $cardId = $this->request->getPost('card_id');
+        $itemId = $this->request->getPost('item_id');
+
+        $supabaseUrl = 'https://minktbutnmxwcinfxwpa.supabase.co';
+        $supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+
+        $url = $supabaseUrl . '/rest/v1/task_status_tbl?select=task_status_id&card_id=eq.' . rawurlencode($cardId) . '&item_id=eq.' . rawurlencode($itemId);
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'apikey: ' . $supabaseKey,
+            'Authorization: Bearer ' . $supabaseKey,
+            'Content-Type: application/json'
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        return $this->response->setStatusCode($httpCode ?: 200)->setContentType('application/json')->setBody($response);
+    }
+
+    // Save (insert or update) a task_status row
+    public function taskStatusSave()
+    {
+        $cardId = $this->request->getPost('card_id');
+        $itemId = $this->request->getPost('item_id');
+        $checkerName = $this->request->getPost('checker_name');
+        $checkAt = $this->request->getPost('check_at') ?: date('c');
+
+        $supabaseUrl = 'https://minktbutnmxwcinfxwpa.supabase.co';
+        $supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+
+        // Lookup existing
+        $lookupUrl = $supabaseUrl . '/rest/v1/task_status_tbl?select=task_status_id&card_id=eq.' . rawurlencode($cardId) . '&item_id=eq.' . rawurlencode($itemId);
+        $ch = curl_init($lookupUrl);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'apikey: ' . $supabaseKey,
+            'Authorization: Bearer ' . $supabaseKey,
+            'Content-Type: application/json'
+        ]);
+
+        $lookupResp = curl_exec($ch);
+        $lookupCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $existing = json_decode($lookupResp, true);
+        $payload = [
+            'card_id' => $cardId,
+            'item_id' => $itemId,
+            'checker_name' => $checkerName,
+            'check_at' => $checkAt,
+            'task_status_name' => 'checked'
+        ];
+
+        if (!empty($existing) && isset($existing[0]['task_status_id'])) {
+            $id = $existing[0]['task_status_id'];
+            $url = $supabaseUrl . '/rest/v1/task_status_tbl?task_status_id=eq.' . rawurlencode($id);
+            $ch2 = curl_init($url);
+            curl_setopt($ch2, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch2, CURLOPT_CUSTOMREQUEST, 'PATCH');
+            curl_setopt($ch2, CURLOPT_POSTFIELDS, json_encode($payload));
+            curl_setopt($ch2, CURLOPT_HTTPHEADER, [
+                'apikey: ' . $supabaseKey,
+                'Authorization: Bearer ' . $supabaseKey,
+                'Content-Type: application/json',
+                'Prefer: return=representation'
+            ]);
+            $resp = curl_exec($ch2);
+            $code = curl_getinfo($ch2, CURLINFO_HTTP_CODE);
+            curl_close($ch2);
+            return $this->response->setStatusCode($code ?: 200)->setContentType('application/json')->setBody($resp);
+        }
+
+        // Insert
+        $insUrl = $supabaseUrl . '/rest/v1/task_status_tbl';
+        $ch3 = curl_init($insUrl);
+        curl_setopt($ch3, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch3, CURLOPT_POST, true);
+        curl_setopt($ch3, CURLOPT_POSTFIELDS, json_encode($payload));
+        curl_setopt($ch3, CURLOPT_HTTPHEADER, [
+            'apikey: ' . $supabaseKey,
+            'Authorization: Bearer ' . $supabaseKey,
+            'Content-Type: application/json',
+            'Prefer: return=representation'
+        ]);
+        $resp2 = curl_exec($ch3);
+        $code2 = curl_getinfo($ch3, CURLINFO_HTTP_CODE);
+        curl_close($ch3);
+        return $this->response->setStatusCode($code2 ?: 200)->setContentType('application/json')->setBody($resp2);
+    }
+
+    // Delete a task_status row by card_id + item_id
+    public function taskStatusDelete()
+    {
+        $cardId = $this->request->getPost('card_id');
+        $itemId = $this->request->getPost('item_id');
+
+        $supabaseUrl = 'https://minktbutnmxwcinfxwpa.supabase.co';
+        $supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+
+        $url = $supabaseUrl . '/rest/v1/task_status_tbl?card_id=eq.' . rawurlencode($cardId) . '&item_id=eq.' . rawurlencode($itemId);
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'DELETE');
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'apikey: ' . $supabaseKey,
+            'Authorization: Bearer ' . $supabaseKey,
+            'Content-Type: application/json'
+        ]);
+
+        $resp = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        return $this->response->setStatusCode($code ?: 200)->setContentType('application/json')->setBody($resp);
+    }
+
     // In your Admin Controller
     public function delete_conversation($userId = null)
     {
