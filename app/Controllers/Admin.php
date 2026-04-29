@@ -136,11 +136,10 @@ class Admin extends BaseController {
         try {
             $db = \Config\Database::connect();
             
-            // 1. Subquery to get the latest message ID per user
+            // 1. Subquery to get the latest message ID per user (Read or Unread)
             $subQuery = $db->table('messages')
                         ->select('MAX(id)')
                         ->where('sender', 'user')
-                        ->where('is_read', false)
                         ->groupBy('user_id');
 
             // 2. Main Query joining with users_tbl
@@ -150,6 +149,7 @@ class Admin extends BaseController {
                                 m.user_id, 
                                 m.content, 
                                 m.created_at, 
+                                m.is_read,
                                 CONCAT(u.first_name, ' ', u.last_name) as sender_name
                         ") 
                         ->join('users_tbl as u', 'u.user_id = m.user_id')
@@ -164,22 +164,125 @@ class Admin extends BaseController {
         }
     }
 
-    public function mark_user_as_read($userId)
+    public function toggle_read_status($userId)
     {
         $db = \Config\Database::connect();
         
-        // Update all unread messages from this specific customer
+        // Find the latest message status to determine if we are marking as read or unread
+        $latest = $db->table('messages')
+                    ->where('user_id', $userId)
+                    ->where('sender', 'user')
+                    ->orderBy('id', 'DESC')
+                    ->get(1)
+                    ->getRow();
+
+        if (!$latest) return $this->response->setJSON(['status' => 'error']);
+
+        $newStatus = $latest->is_read ? 0 : 1; // Toggle logic
+
         $db->table('messages')
-        ->where('user_id', $userId)
+           ->where('user_id', $userId)
+           ->where('sender', 'user')
+           ->update(['is_read' => $newStatus]);
+
+        return $this->response->setJSON(['status' => 'success', 'is_read' => $newStatus]);
+    }
+
+    // Fetch full history for the chat window
+    public function get_chat_history($userId) {
+        $db = \Config\Database::connect();
+        $messages = $db->table('messages as m')
+                    ->select("m.*, CONCAT(u.first_name, ' ', u.last_name) as sender_name")
+                    ->join('users_tbl as u', 'u.user_id = m.user_id', 'left')
+                    ->where('m.user_id', $userId)
+                    ->orderBy('m.created_at', 'ASC')
+                    ->get()
+                    ->getResultArray();
+        return $this->response->setJSON($messages);
+    }
+
+    // Send admin reply
+    public function send_admin_reply() {
+        // Force the response to be JSON immediately to help prevent redirects
+        $this->response->setHeader('Content-Type', 'application/json');
+
+        $userId  = $this->request->getPost('user_id');
+        $content = $this->request->getPost('content');
+
+        $supabaseUrl = 'https://minktbutnmxwcinfxwpa.supabase.co'; 
+        $supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs'; // Your key
+        $tableName   = 'messages'; 
+
+        $data = [
+            'user_id'         => $userId,
+            'content'         => $content,
+            'sender'          => 'admin', 
+            'is_read'         => true,
+            'is_admin_reply'  => true, // Matches your table definition!
+            'created_at'      => date('c') 
+        ];
+
+        $ch = curl_init($supabaseUrl . "/rest/v1/" . $tableName);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'apikey: ' . $supabaseKey,
+            'Authorization: Bearer ' . $supabaseKey,
+            'Content-Type: application/json',
+            'Prefer: return=representation'
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode >= 200 && $httpCode < 300) {
+            return $this->response->setJSON(['status' => 'success']);
+        }
+        
+        return $this->response->setJSON([
+            'status' => 'error', 
+            'details' => json_decode($response) // Decode it so it's clean JSON
+        ])->setStatusCode(500);
+    }
+
+    // In your Admin Controller
+    public function delete_conversation($userId = null)
+    {
+        if (!$userId) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'No User ID provided']);
+        }
+
+        try {
+            $db = \Config\Database::connect();
+            
+            // IMPORTANT: Make sure 'messages' is the correct table name
+            $builder = $db->table('messages'); 
+            
+            // Delete all messages where this user is the sender OR receiver
+            $builder->where('user_id', $userId);
+            $builder->delete();
+
+            return $this->response->setJSON(['status' => 'success']);
+        } catch (\Exception $e) {
+            // This will show you the ACTUAL error in the browser Network tab
+            return $this->response->setJSON([
+                'status' => 'error', 
+                'message' => $e->getMessage()
+            ])->setStatusCode(500);
+        }
+    }
+
+    public function mark_all_as_read()
+    {
+        $db = \Config\Database::connect();
+        $db->table('messages')
         ->where('sender', 'user')
         ->where('is_read', false)
         ->update(['is_read' => true]);
 
-        if ($db->affectedRows() > 0) {
-            return $this->response->setJSON(['status' => 'success']);
-        }
-
-        return $this->response->setJSON(['status' => 'no_changes']);
+        return $this->response->setJSON(['status' => 'success']);
     }
 }
 ?>

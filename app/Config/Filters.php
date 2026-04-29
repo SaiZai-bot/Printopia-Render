@@ -108,6 +108,7 @@ class Filters extends BaseFilters
                 'designs/delete/*',
                 'api/*',
                 'chat/send',
+                'admin/send_admin_reply',
             ]
                       ], // Exclude CSRF for these routes
             // 'invalidchars',

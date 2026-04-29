@@ -230,6 +230,136 @@
         font-size: 1rem;
     }
 
+    /* Modern Admin Chat Modal */
+    .chat-modal {
+        position: fixed; 
+        bottom: 20px; 
+        right: 20px; 
+        width: 380px; 
+        height: 500px; 
+        background: #ffffff; 
+        border-radius: 16px;
+        box-shadow: 0 15px 35px rgba(16, 34, 79, 0.2); 
+        display: flex; 
+        flex-direction: column; 
+        z-index: 1000;
+        border: 1px solid #d6dfed;
+        overflow: hidden;
+        font-family: 'Sora', sans-serif;
+    }
+
+    .chat-header { 
+        background: linear-gradient(135deg, #1a588f 0%, #162b5e 100%); 
+        color: white; 
+        padding: 16px; 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: center;
+    }
+
+    .chat-header span {
+        font-weight: 700;
+        font-size: 1rem;
+    }
+
+    .chat-header button {
+        background: rgba(255,255,255,0.1);
+        border: none;
+        color: white;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        transition: 0.2s;
+    }
+
+    .chat-header button:hover { background: rgba(255,255,255,0.2); }
+
+    .chat-body { 
+        flex: 1; 
+        padding: 20px; 
+        overflow-y: auto; 
+        display: flex; 
+        flex-direction: column; 
+        gap: 12px; 
+        background-color: #f8faff;
+    }
+
+    /* Message Bubbles */
+    .msg { 
+        max-width: 85%; 
+        padding: 10px 14px; 
+        font-size: 0.9rem; 
+        line-height: 1.5;
+        position: relative;
+    }
+
+    .msg.user { 
+        align-self: flex-start; 
+        background: #ffffff; 
+        color: #2f3e64;
+        border: 1px solid #d6dfed;
+        border-radius: 4px 18px 18px 18px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+    }
+
+    .msg.admin { 
+        align-self: flex-end; 
+        background: #1a588f; 
+        color: white; 
+        border-radius: 18px 18px 4px 18px;
+        box-shadow: 0 4px 10px rgba(26, 88, 143, 0.2);
+    }
+
+    .msg-time {
+        display: block;
+        font-size: 0.7rem;
+        margin-top: 5px;
+        opacity: 0.7;
+    }
+
+    /* Chat Footer */
+    .chat-footer { 
+        padding: 15px; 
+        background: white;
+        border-top: 1px solid #eee; 
+        display: flex; 
+        gap: 10px;
+        align-items: center;
+    }
+
+    .chat-footer input { 
+        flex: 1; 
+        border: 1px solid #d1daeb; 
+        border-radius: 25px; 
+        padding: 10px 18px; 
+        outline: none;
+        font-size: 0.9rem;
+        transition: border-color 0.2s;
+    }
+
+    .chat-footer input:focus { border-color: #1a588f; }
+
+    .chat-footer button { 
+        background: #1a588f;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        transition: transform 0.2s, background 0.2s;
+    }
+
+    .chat-footer button:hover { 
+        background: #162b5e;
+        transform: scale(1.05);
+    }
+
     @media (max-width: 900px) {
         .notification-toolbar {
             grid-template-columns: 1fr;
@@ -282,5 +412,22 @@
         <div class="notification-pagination" id="notificationPaginationLine"></div>
     </section>
 </article>
+
+<!-- Admin Chat Modal -->
+<div id="chatModal" class="chat-modal" style="display:none;">
+    <div class="chat-header">
+        <span id="chatUserName">Customer Chat</span>
+        <button type="button" onclick="closeChat()">✕</button>
+    </div>
+    <div id="chatBody" class="chat-body">
+        <!-- Messages will load here -->
+    </div>
+    <div class="chat-footer">
+        <input type="text" id="adminReplyInput" placeholder="Write a message...">
+        <button type="button" id="sendReplyBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+        </button>
+    </div>
+</div>
 
 <?php include APPPATH . 'Controllers/admin_function/notification_function.php'; ?>
