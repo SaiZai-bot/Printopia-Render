@@ -41,7 +41,18 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
     const canvasElement = canvas?.lowerCanvasEl || canvas?.getElement?.()
     if (!canvasElement) return null
 
-    const texture = new THREE.CanvasTexture(canvasElement)
+    const flattenedCanvas = document.createElement('canvas')
+    flattenedCanvas.width = canvasElement.width
+    flattenedCanvas.height = canvasElement.height
+
+    const context = flattenedCanvas.getContext('2d')
+    if (context) {
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, flattenedCanvas.width, flattenedCanvas.height)
+      context.drawImage(canvasElement, 0, 0)
+    }
+
+    const texture = new THREE.CanvasTexture(context ? flattenedCanvas : canvasElement)
     texture.colorSpace = THREE.SRGBColorSpace
     texture.generateMipmaps = false
     texture.minFilter = THREE.LinearFilter

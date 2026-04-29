@@ -15,7 +15,7 @@ class Index extends BaseController {
             'title' => 'Custom Prints - Printopia'
         );
 
-        return view('custom_prints_view', $data);
+        return view('products/custom_prints_view', $data);
     }
 
     public function paperPrints() { 
@@ -23,7 +23,7 @@ class Index extends BaseController {
             'title' => 'Paper Prints - Printopia'
         );
 
-        return view('paper_prints_view', $data);
+        return view('products/paper_prints_view', $data);
     }
 
     public function customTshirt() { 
@@ -39,7 +39,7 @@ class Index extends BaseController {
             'title' => 'Custom Mugs - Printopia'
         );
 
-        return view('custom_mug_view', $data);
+        return view('products/custom_mug_view', $data);
     }
 
     public function customPlaque() { 
