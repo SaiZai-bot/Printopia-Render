@@ -157,7 +157,6 @@ $routes->get('/printopia/login', 'Api\AuthController::showLoginform');
 $routes->get('/logout', 'Api\AuthController::logout');
 $routes->get('/printopia/logout', 'Api\AuthController::logout');
 
-
 // API endpoints
 $routes->post('api/auth/register', 'Api\AuthController::register');
 $routes->post('api/auth/login', 'Api\AuthController::login');
@@ -165,7 +164,10 @@ $routes->post('api/auth/login', 'Api\AuthController::login');
 // Chat API endpoint
 $routes->post('chat/send', 'Chat::send');
 $routes->get('admin/get_unread_chats', 'Admin::get_unread_chats');
-$routes->get('admin/mark_user_as_read/(:num)', 'Admin::mark_user_as_read/$1');
+$routes->post('admin/toggle_read_status/(:any)', 'Admin::toggle_read_status/$1');$routes->get('admin/get_chat_history/(:num)', 'Admin::get_chat_history/$1');
+$routes->post('admin/send_admin_reply', 'Admin::send_admin_reply');
+$routes->post('admin/delete_conversation/(:any)', 'Admin::delete_conversation/$1');
+$routes->post('admin/mark_all_as_read', 'Admin::mark_all_as_read');
 
 // FOR TEST
 $routes->get('/test', 'Test::index');
