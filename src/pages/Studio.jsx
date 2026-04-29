@@ -5,6 +5,17 @@ import MugDesignCanvas from '../components/MugDesignCanvas'
 const EDITABLE_PARTS = ['bottom', 'front', 'handle']
 
 export default function Studio() {
+    // Handler for Order Design button
+    const handleOrderDesign = () => {
+      // Save design data to localStorage
+      const designData = {
+        savedDesigns,
+        partColors
+      };
+      localStorage.setItem('mugDesignData', JSON.stringify(designData));
+      // Redirect to order form
+      window.location.href = 'custom-mug/purchase-order-form';
+    };
   const goBack = () => {
     if (window.history.length > 1) {
       window.history.back()
@@ -100,7 +111,10 @@ export default function Studio() {
             />
           </div>
         </div>
-        <button className="w-full rounded-full bg-red-700 px-6 py-4 text-white font-semibold shadow-lg transition hover:bg-red-600">
+        <button
+          className="w-full rounded-full bg-red-700 px-6 py-4 text-white font-semibold shadow-lg transition hover:bg-red-600"
+          onClick={handleOrderDesign}
+        >
           Order Design
         </button>
       </div>

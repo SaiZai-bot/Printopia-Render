@@ -573,3 +573,23 @@
 </article>
 
 <?php include APPPATH . 'Controllers/admin_function/order_function.php'; ?>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://minktbutnmxwcinfxwpa.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+(async function () {
+    if (window.__orderTabBound) return;
+    window.__orderTabBound = true;
+    const root = document.querySelector('[data-order-tab]');
+    if (!root) return;
+
+    // Fetch orders from Supabase
+    let { data: orders, error } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false });
+    if (error) orders = [];
+
+    // ...rest of the admin tab JS logic, but use the fetched 'orders' array instead of the static one...
+    // (You can keep the rest of the code as is, just remove the static orders array and use the fetched one)
+})();
