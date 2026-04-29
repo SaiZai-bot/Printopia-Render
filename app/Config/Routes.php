@@ -71,6 +71,9 @@ $routes->get('Printopia/employee', 'Employee::index');
 // $routes->get('printopia/admin/gallery/file/(:any)', 'Admin::galleryFile/$1');
 // $routes->get('Printopia/admin/gallery/file/(:any)', 'Admin::galleryFile/$1');
 
+$routes->get('custom-mug/purchase-order-form', 'PurchaseOrderForm::viewform');
+$routes->post('custom-mug/purchase-order-form/submit', 'PurchaseOrderForm::submit');
+
 // Gallery Group
 $routes->group('printopia/admin/gallery', function($routes) {
     $routes->get('files', 'Gallery::files');
