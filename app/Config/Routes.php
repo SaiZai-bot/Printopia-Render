@@ -56,10 +56,21 @@ $routes->get('printopia/how-it-works', 'Howitwork::index');
 $routes->get('Printopia/how-it-works', 'Howitwork::index');
 $routes->get('printopia/contact', 'Contact::index');
 $routes->get('Printopia/contact', 'Contact::index');
-$routes->get('printopia/custom-order', 'Index::customOrder');
-$routes->get('Printopia/custom-order', 'Index::customOrder');
+$routes->get('custom-prints', 'Index::customPrints');
+$routes->get('custom-prints', 'Orders::custom_order');
+$routes->post('orders/submit_custom', 'Orders::submit_custom');
+
+$routes->get('paper-prints', 'Index::paperPrints');
+$routes->get('printopia/custom-tshirts', 'Index::customTshirt');
+$routes->get('Printopia/custom-tshirts', 'Index::customTshirt');
+$routes->get('custom-mugs', 'Index::customMug');
+$routes->get('printopia/custom-plaques', 'Index::customPlaque');
+$routes->get('Printopia/custom-plaques', 'Index::customPlaque');
+$routes->get('printopia/custom-totebags', 'Index::customTotebag');
+$routes->get('Printopia/custom-totebags', 'Index::customTotebag');
+$routes->get('printopia/custom-posters', 'Index::customPoster');
+$routes->get('Printopia/custom-posters', 'Index::customPoster');
 $routes->get('printopia/admin', 'Admin::index');
-$routes->get('Printopia/admin', 'Admin::index');
 $routes->get('printopia/employee', 'Employee::index');
 $routes->get('Printopia/employee', 'Employee::index');
 $routes->get('printopia/employee/dashbaord1_function', 'employee_employee_function\\dashbaord1_function::dashbaord1_function');
@@ -152,10 +163,14 @@ $routes->get('users/delete/(:num)', 'Users::delete/$1');
 $routes->group('customer', function($routes) {
     $routes->get('/', 'Customer::index'); // This makes /customer work
     $routes->get('dashboard', 'Customer::index'); // This makes /customer/dashboard work
+    $routes->get('my-designs', 'Designs::index');
 });
-$routes->get('customer/my-designs', 'Designs::index');
-$routes->post('designs/upload', 'Designs::upload');
-$routes->post('designs/delete/(:num)', 'Designs::delete/$1');
+
+// Logic routes for the Designs controller
+$routes->group('designs', function($routes) {
+    $routes->post('save-info', 'Designs::save_info');
+    $routes->post('delete/(:num)', 'Designs::delete/$1');
+});
 
 // SIGNUP, LOGIN, LOGOUT
 // Web pages
@@ -165,12 +180,20 @@ $routes->get('/printopia/login', 'Api\AuthController::showLoginform');
 $routes->get('/logout', 'Api\AuthController::logout');
 $routes->get('/printopia/logout', 'Api\AuthController::logout');
 
-
 // API endpoints
 $routes->post('api/auth/register', 'Api\AuthController::register');
 $routes->post('api/auth/login', 'Api\AuthController::login');
 
+// Chat API endpoint
+$routes->post('chat/send', 'Chat::send');
+$routes->get('admin/get_unread_chats', 'Admin::get_unread_chats');
+$routes->post('admin/toggle_read_status/(:any)', 'Admin::toggle_read_status/$1');$routes->get('admin/get_chat_history/(:num)', 'Admin::get_chat_history/$1');
+$routes->post('admin/send_admin_reply', 'Admin::send_admin_reply');
+$routes->post('admin/delete_conversation/(:any)', 'Admin::delete_conversation/$1');
+$routes->post('admin/mark_all_as_read', 'Admin::mark_all_as_read');
 
 // FOR TEST
 $routes->get('/test', 'Test::index');
 $routes->get('/hash', 'Test::hashing');
+$routes->get('/testdb', 'Test::testDb');
+$routes->get('/getTable', 'Test::getTable');

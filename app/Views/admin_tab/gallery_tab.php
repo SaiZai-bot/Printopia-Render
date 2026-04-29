@@ -191,30 +191,44 @@
     }
 
     .gallery-card {
-        border: 1px solid #e3e8f7;
-        border-radius: 18px;
-        background: #fff;
-        overflow: hidden;
-        box-shadow: 0 4px 18px rgba(16, 34, 79, 0.10);
         display: flex;
         flex-direction: column;
-        height: 100%;
-        min-height: 0;
-        max-width: 100%;
-        transition: box-shadow 0.18s, transform 0.18s;
-    }
-    .gallery-card:hover {
-        box-shadow: 0 8px 32px rgba(16, 34, 79, 0.18);
-        transform: translateY(-2px) scale(1.012);
+        height: 100%; 
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.2s ease;
     }
 
+    .gallery-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .gallery-card:hover .gallery-thumb {
+        transform: scale(1.05); /* Slight zoom effect on hover */
+    }
+
+    /* The Frame: Forces a uniform square area for all items */
+    .gallery-thumb-wrapper {
+        width: 100%;
+        aspect-ratio: 1 / 1; /* Keeps it square */
+        background-color: #f8fafc; /* Professional light neutral background */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    /* The Image: Proportional fitting */
     .gallery-thumb {
         width: 100%;
-        height: 120px;
-        object-fit: cover;
-        display: block;
-        border-bottom: 1px solid #e4eaf5;
-        background: #f3f6fc;
+        height: 100%;
+        object-fit: contain; /* Shows the WHOLE image without cropping */
+        padding: 12px;       /* Prevents the design from touching the edges */
+        transition: transform 0.3s ease;
     }
 
     .gallery-thumb-file {
@@ -231,47 +245,54 @@
         text-align: center;
     }
 
+    .gallery-thumb, .gallery-thumb-file {
+        width: 100%;
+        aspect-ratio: 16 / 10; /* Better cinematic ratio */
+        object-fit: cover;
+        background: #f8fafc;
+        border-bottom: 1px solid #f0f3f9;
+    }
+
     .gallery-card-body {
-        padding: 14px 16px 8px 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        background: #f8faff;
+        padding: 12px;
+        flex-grow: 1; /* Pushes the button to the bottom */
     }
 
     .gallery-card h4 {
-        margin: 0 0 2px 0;
-        color: #1d2e59;
-        font-size: 1.08rem;
-        font-weight: 800;
-        letter-spacing: 0.01em;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        margin: 0 0 8px 0;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #1a202c;
+        word-break: break-word;
     }
 
+    /* 4. Modern Badge/Pill Style */
     .gallery-meta {
         display: flex;
-        align-items: center;
-        gap: 8px;
+        gap: 4px;
         flex-wrap: wrap;
-        margin-bottom: 2px;
+        margin-top: auto; /* Aligns pills above the button */
     }
 
     .gallery-pill {
-        border: 1px solid #e0e6f3;
-        border-radius: 999px;
-        padding: 3px 10px 3px 8px;
-        color: #3b4a6b;
-        font-size: 0.78rem;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        padding: 2px 6px;
+        color: #475569;
+        font-size: 0.65rem;
         font-weight: 700;
-        line-height: 1;
-        background: #f3f6fd;
-        display: flex;
-        align-items: center;
-        gap: 3px;
+        text-transform: uppercase;
     }
 
+    /* Folders get a specific color */
+    .gallery-pill.folder-pill {
+        background: #fff7ed;
+        border-color: #ffedd5;
+        color: #9a3412;
+    }
+
+    /* Footer & Button */
     .gallery-card-footer {
         display: flex;
         gap: 0;
@@ -282,39 +303,23 @@
     }
 
     .gallery-view-btn {
-        width: 50%;
-        min-height: 38px;
+        width: 100%;
+        height: 36px;
         border: none;
-        border-radius: 0;
-        background: linear-gradient(180deg, #8f1d1d 0%, #6f1414 100%);
-        color: #fff;
-        font-family: inherit;
-        font-size: 0.93rem;
+        border-radius: 8px;
+        background: #8f1d1d;
+        color: #ffffff;
+        font-size: 0.8rem;
         font-weight: 700;
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        text-align: center;
-        text-decoration: none;
-        line-height: 38px;
-        transition: background 0.15s, color 0.15s, box-shadow 0.15s;
-        gap: 7px;
-        border-right: 1px solid #e3e8f7;
+        transition: background 0.2s;
     }
-    .gallery-view-btn:last-child {
-        border-right: none;
-        border-top-right-radius: 0 0 18px 0;
-        border-bottom-right-radius: 0 0 18px 0;
-        background: #dc3545;
-    }
-    .gallery-view-btn:first-child {
-        border-top-left-radius: 0 0 0 18px;
-        border-bottom-left-radius: 0 0 0 18px;
-    }
+
     .gallery-view-btn:hover {
-        filter: brightness(1.08);
-        box-shadow: 0 2px 8px rgba(220,53,69,0.08);
+        background: #6f1414;
     }
 
     .gallery-empty {
@@ -543,6 +548,79 @@
         pointer-events: none;
     }
 
+    /* --- List Mode Layout --- */
+    /* 1. Change the grid to a vertical stack of rows */
+    #galleryCardGrid.list-mode {
+        display: flex;
+        flex-direction: column;
+        gap: 8px; /* Tighter gap for list view */
+    }
+
+    /* 2. Redefine the card as a horizontal row */
+    #galleryCardGrid.list-mode .gallery-card {
+        flex-direction: row;
+        height: 80px; /* Consistent row height */
+        align-items: center;
+        padding-right: 15px;
+        border-radius: 8px;
+    }
+
+    /* 3. Shrink the thumbnail area */
+    #galleryCardGrid.list-mode .gallery-thumb-wrapper {
+        width: 80px;  /* Match height for a square thumb */
+        height: 80px;
+        aspect-ratio: 1 / 1;
+        flex-shrink: 0;
+        border-bottom: none;
+        border-right: 1px solid #edf2f7;
+    }
+
+    /* 4. Adjust the image inside the small thumb */
+    #galleryCardGrid.list-mode .gallery-thumb {
+        padding: 6px; /* Less padding since it's smaller */
+    }
+
+    /* 5. Align Body Content horizontally */
+    #galleryCardGrid.list-mode .gallery-card-body {
+        display: flex;
+        flex-direction: row; /* Horizontal layout */
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        flex: 1;
+        gap: 15px;
+    }
+
+    /* 6. Typography adjustments */
+    #galleryCardGrid.list-mode .gallery-card h4 {
+        margin: 0;
+        font-size: 0.95rem;
+        flex: 2; /* Allows title to take more space */
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #galleryCardGrid.list-mode .gallery-meta {
+        flex: 1;
+        justify-content: flex-start;
+        margin: 0;
+    }
+
+    /* 7. Footer/Button adjustment */
+    #galleryCardGrid.list-mode .gallery-card-footer {
+        padding: 0;
+        margin: 0;
+    }
+
+    #galleryCardGrid.list-mode .gallery-view-btn {
+        width: auto;
+        padding: 6px 16px;
+        height: 34px;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
     @media (max-width: 1180px) {
         .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .gallery-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -558,6 +636,8 @@
         .gallery-grid { grid-template-columns: 1fr; }
         .gallery-metrics { grid-template-columns: 1fr; }
     }
+
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 </style>
 
 <article class="content-section" id="gallery-management">
@@ -630,12 +710,16 @@
     </div>
 </div>
 
-<div id="deleteModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+<div id="deleteModal" style="display:none; position:fixed; z-index:100000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
     <div style="background:white; padding:24px; border-radius:14px; width:90%; max-width:400px; text-align:center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
-        <div style="font-size:40px; margin-bottom:10px;">⚠️</div>
-        <h3 style="color:#1b2f61; margin-bottom:12px;">Delete Design?</h3>
-        <p style="color:#5f6d8c; font-size:0.9rem; margin-bottom:24px;">This will permanently remove the design from your gallery. This action cannot be undone.</p>
-        <div style="display:flex; gap:12px;">
+        <div id="modalIcon" style="font-size:40px; margin-bottom:10px;">⚠️</div>
+        
+        <div id="deleteLoader" style="display:none; margin: 10px auto; border: 4px solid #f3f3f3; border-top: 4px solid #dc3545; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite;"></div>
+        
+        <h3 id="deleteModalTitle" style="color:#1b2f61; margin-bottom:12px;">Delete Design?</h3>
+        <p id="deleteModalDesc" style="color:#5f6d8c; font-size:0.9rem; margin-bottom:24px;">This will permanently remove the design from your gallery.</p>
+        
+        <div id="modalActions" style="display:flex; gap:12px;">
             <button onclick="closeDeleteModal()" style="flex:1; padding:10px; border:1px solid #d1daeb; border-radius:8px; background:white; cursor:pointer; font-weight:700;">Cancel</button>
             <button id="confirmDeleteBtn" style="flex:1; padding:10px; border:none; border-radius:8px; background:#dc3545; color:white; cursor:pointer; font-weight:700;">Delete</button>
         </div>

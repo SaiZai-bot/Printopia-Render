@@ -56,9 +56,8 @@
             </div>
 
             <div class="signup-field-group signup-full-width">
-              <label for="phone_number" class="signup-label">Phone number</label>
+              <label for="phone_number" class="signup-label"> Phone number</label>
               <div class="signup-input-shell">
-                <span class="signup-input-icon" aria-hidden="true">+63</span>
                 <input id="phone_number" type="tel" name="phone_number" class="signup-input" placeholder="Enter your phone number" required>
               </div>
             </div>

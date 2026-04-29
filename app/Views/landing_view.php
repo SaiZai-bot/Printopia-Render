@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= esc($title); ?></title>
+    <title>Printopia - Custom Design Prints</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -404,39 +404,48 @@
         /* Improved Chat UI */
         .floating-popup {
             position: fixed;
-            bottom: 90px;
-            right: 30px; /* Adjusted position */
-            width: 350px;
-            height: 500px; /* Fixed height for better look */
+            bottom: 25px;
+            right: 25px;
+            width: 360px;
+            height: 550px;
             background: var(--white);
-            border-radius: 20px;
+            border-radius: 16px;
             box-shadow: var(--shadow-card);
-            border: 1px solid rgba(16, 34, 79, 0.1);
-            display: none; 
+            display: none;
             flex-direction: column;
-            z-index: 100;
             overflow: hidden;
-            animation: rise-in 0.3s ease-out;
+            z-index: 2000;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            border: 1px solid rgba(16, 34, 79, 0.1);
         }
 
+        /* Header - Solid Navy with Gold accents */
         .popup-header {
-            background: var(--brand-navy);
-            color: white;
-            padding: 16px 20px;
+            padding: 18px;
+            color: var(--white);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-weight: 700;
+            background: var(--brand-navy);
+            border-bottom: 3px solid var(--brand-gold);
         }
 
+        .popup-header span {
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+
+/* Body - Using your --surface color for contrast */
         .popup-body {
             flex: 1;
             padding: 20px;
             overflow-y: auto;
-            background: #fdfdfd;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 15px;
+            background: var(--surface);
         }
 
         /* Chat Bubbles */
@@ -451,26 +460,34 @@
 
         .msg.admin {
             align-self: flex-start;
-            background: #e9edf7;
-            color: var(--brand-navy);
-            border-bottom-left-radius: 2px;
+            background: var(--white);
+            color: var(--text-dark);
+            border-radius: 12px 12px 12px 0;
+            padding: 12px 16px;
+            font-size: 0.92rem;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid rgba(16, 34, 79, 0.05);
+            max-width: 85%;
         }
 
         .msg.user {
             align-self: flex-end;
             background: var(--brand-gold);
-            color: #10224f;
-            font-weight: 600;
-            border-bottom-right-radius: 2px;
+            color: var(--brand-navy); /* Navy text on gold background is highly readable */
+            font-weight: 500;
+            border-radius: 12px 12px 0 12px;
+            padding: 12px 16px;
+            font-size: 0.92rem;
+            box-shadow: 0 4px 10px rgba(231, 168, 33, 0.2);
+            max-width: 85%;
         }
 
         .popup-footer {
             padding: 15px;
-            background: white;
-            border-top: 1px solid #eee;
             display: flex;
             gap: 10px;
-            align-items: center;
+            background: var(--white);
+            border-top: 1px solid #eee;
         }
 
         #chat-input {
@@ -503,6 +520,41 @@
         #send-btn:hover {
             transform: scale(1.1);
             background: #1a357a;
+        }
+
+        #ai-input {
+            flex: 1;
+            border: 2px solid var(--surface);
+            padding: 10px 15px;
+            border-radius: 25px;
+            outline: none;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        #ai-input:focus {
+            border-color: var(--brand-gold);
+            background: var(--white);
+        }
+
+        #ai-send-btn {
+            background: var(--brand-navy);
+            color: var(--brand-gold);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        #ai-send-btn:hover {
+            background: var(--brand-gold-deep);
+            color: var(--brand-navy);
+            transform: scale(1.05);
         }
 
         /* Improved Call UI Specifics */
@@ -826,13 +878,14 @@
 
     <aside class="floating-actions" aria-label="Quick actions">
         <a href="javascript:void(0)" onclick="togglePopup('call-popup')" aria-label="Call">☎</a>
-        <a href="<?= base_url('contact'); ?>" aria-label="Support">◔</a>
+        <a href="javascript:void(0)" onclick="togglePopup('ai-chat-popup')" aria-label="AI Assistant">🤖</a>
         <a href="javascript:void(0)" onclick="togglePopup('chat-popup')" aria-label="Chat">💬</a>
     </aside>
 
     <?= view('include/foot_view'); ?>
     <script src="<?= base_url('hci-assist.js'); ?>"></script>
-
+    
+    <!-- customer to Admin Chat UI -->
     <div id="chat-popup" class="floating-popup">
         <div class="popup-header">
             <span>Chat Support</span>
@@ -849,6 +902,34 @@
         </div>
     </div>
 
+    <!-- Improved AI Chat UI --> 
+    <div id="ai-chat-popup" class="floating-popup">
+        <div class="popup-header">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 10px; height: 10px; background: #4ade80; border-radius: 50%; box-shadow: 0 0 8px #4ade80;"></div>
+                <span>Printopia AI Assistant</span>
+            </div>
+            <button onclick="togglePopup('ai-chat-popup')" style="background:none; border:none; color:var(--brand-gold); cursor:pointer; font-size:1.8rem; line-height: 1;">&times;</button>
+        </div>
+        
+        <div id="ai-messages" class="popup-body">
+            <div class="msg admin">
+                Welcome to <strong>Printopia</strong>! 🏗️ <br><br>
+                How can I assist you with your 3D printing project today?
+            </div>
+        </div>
+        
+        <div class="popup-footer">
+            <input type="text" id="ai-input" placeholder="Type your message...">
+            <button id="ai-send-btn">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                    <path d="M3.4 22L21 12 3.4 2 3 9l13 3-13 3z"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- customer to admin Call UI -->
     <div id="call-popup" class="floating-popup call-ui">
         <div class="popup-header">
             <span>Voice Call</span>
@@ -884,19 +965,24 @@
 
     // 2. TOGGLE POPUP FUNCTION
     // We attach it to 'window' to ensure the HTML buttons can always "see" it
-    window.togglePopup = function(id) {
-        const popup = document.getElementById(id);
-        if (!popup) return;
-        
-        // Toggle between none and flex
-        if (popup.style.display === 'flex') {
-            popup.style.display = 'none';
-        } else {
-            // Close other popups first so they don't overlap
-            document.querySelectorAll('.floating-popup').forEach(p => p.style.display = 'none');
-            popup.style.display = 'flex';
-        }
-    };
+    // Global toggle function with focus
+        window.togglePopup = function(id) {
+            const popup = document.getElementById(id);
+            if (!popup) return;
+            
+            if (popup.style.display === 'flex') {
+                popup.style.display = 'none';
+            } else {
+                // Close other popups
+                document.querySelectorAll('.floating-popup').forEach(p => p.style.display = 'none');
+                popup.style.display = 'flex';
+                
+                // Focus input if it's the AI chat
+                if(id === 'ai-chat-popup') {
+                    setTimeout(() => aiInput.focus(), 100);
+                }
+            }
+        };
 
     // --- CHAT SYSTEM ---
     const messageSubscription = supabaseClient
@@ -923,25 +1009,36 @@
             const input = document.getElementById('chat-input');
             const text = input.value.trim();
             
-            if (text !== "") {
+            // Pass the PHP session user_id to JavaScript
+            const currentUserId = <?= session()->get('user_id') ?? 'null' ?>;
+
+            if (text !== "" && currentUserId) {
                 const { error } = await supabaseClient
                     .from('messages')
-                    .insert([{ content: text, sender: 'user' }]);
+                    .insert([{ 
+                        content: text, 
+                        sender: 'user',
+                        user_id: currentUserId, // Crucial for Admin notifications
+                        is_read: false 
+                    }]);
                 
                 if (error) console.error("Error sending message:", error);
                 input.value = "";
+            } else if (!currentUserId) {
+                alert("Please log in to chat with an admin.");
             }
         };
     }
 
     // Enter key support for chat 
     const chatInput = document.getElementById('chat-input'); 
-        if (chatInput) { 
-            chatInput.addEventListener('keypress', (e) => { 
-            if (e.key === 'Enter') sendBtn.click(); 
-        }); 
-    }   
+        if (chatInput) {
+            chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendBtn.click();
+        });
+    }
      
+    // --- CALL SYSTEM ---
     let localStream;
     let peerConnection;
     let callId = null;
@@ -1084,5 +1181,119 @@
         if (a) a.play().catch(() => {});
     }, { once: true });
 
+
+    // --- AI CHAT SYSTEM ---
+    // --- IMPROVED AI CHAT SYSTEM ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const aiSendBtn = document.getElementById('ai-send-btn');
+        const aiInput = document.getElementById('ai-input');
+        const aiMessages = document.getElementById('ai-messages');
+        
+        // --- 1. STORAGE CONFIGURATION ---
+        const CHAT_STORAGE_KEY = 'printopia_ai_history';
+        const EXPIRY_DAYS = 3;
+
+        // Function to save chat with a timestamp
+        function saveChatHistory() {
+            const history = {
+                timestamp: new Date().getTime(),
+                html: aiMessages.innerHTML
+            };
+            localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(history));
+        }
+
+        // Function to load and check expiry
+        function loadChatHistory() {
+            const saved = localStorage.getItem(CHAT_STORAGE_KEY);
+            if (!saved) return;
+
+            try {
+                const history = JSON.parse(saved);
+                const now = new Date().getTime();
+                const threeDaysInMs = EXPIRY_DAYS * 24 * 60 * 60 * 1000;
+
+                // Delete if older than 3 days
+                if (now - history.timestamp > threeDaysInMs) {
+                    localStorage.removeItem(CHAT_STORAGE_KEY);
+                } else {
+                    aiMessages.innerHTML = history.html;
+                    aiMessages.scrollTo({ top: aiMessages.scrollHeight });
+                }
+            } catch (e) {
+                console.error("Failed to parse chat history", e);
+            }
+        }
+
+        // Initialize history on page load
+        loadChatHistory();
+
+        // --- 2. CHAT LOGIC ---
+        async function handleAiChat() {
+            const message = aiInput.value.trim();
+            if (!message) return;
+
+            // Show User Message
+            const userDiv = document.createElement('div');
+            userDiv.className = 'msg user'; 
+            userDiv.innerText = message;
+            aiMessages.appendChild(userDiv);
+            aiInput.value = '';
+            
+            // Save history after user message
+            saveChatHistory();
+
+            // Show "Thinking" state
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'msg admin';
+            loadingDiv.innerHTML = `<small style="color: var(--text-muted); font-style: italic">Printopia AI is typing...</small>`;
+            aiMessages.appendChild(loadingDiv);
+            aiMessages.scrollTo({ top: aiMessages.scrollHeight, behavior: 'smooth' });
+
+            try {
+                const formData = new FormData();
+                formData.append('message', message);
+
+                const response = await fetch('<?= base_url("chat/send") ?>', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Network response was not ok');
+                const data = await response.json();
+                
+                // Format Bold, Links, and New Lines
+                let formattedReply = data.reply
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') 
+                    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" style="color:var(--brand-navy); text-decoration:underline;">$1</a>')
+                    .replace(/\n/g, '<br>');
+
+                loadingDiv.innerHTML = formattedReply;
+                
+                // Save history after AI reply
+                saveChatHistory();
+                
+            } catch (error) {
+                console.error("Error:", error);
+                loadingDiv.innerText = "Error: AI is currently offline.";
+                loadingDiv.style.color = "red";
+            }
+
+            aiMessages.scrollTo({ top: aiMessages.scrollHeight, behavior: 'smooth' });
+        }
+
+        // --- 3. EVENT LISTENERS ---
+        if (aiSendBtn) {
+            aiSendBtn.onclick = handleAiChat;
+        }
+
+        if (aiInput) {
+            aiInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAiChat();
+                }
+            });
+        }
+    });
 </script>
 </html>

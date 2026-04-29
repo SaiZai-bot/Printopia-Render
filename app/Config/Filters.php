@@ -106,7 +106,9 @@ class Filters extends BaseFilters
                 'trello-task/proxy',
                 'designs/upload',
                 'designs/delete/*',
-                'api/*'
+                'api/*',
+                'chat/send',
+                'admin/send_admin_reply',
             ]
                       ], // Exclude CSRF for these routes
             // 'invalidchars',
