@@ -63,7 +63,6 @@ $routes->get('Printopia/custom-totebags', 'Index::customTotebag');
 $routes->get('printopia/custom-posters', 'Index::customPoster');
 $routes->get('Printopia/custom-posters', 'Index::customPoster');
 $routes->get('printopia/admin', 'Admin::index');
-$routes->get('Printopia/admin', 'Admin::index');
 $routes->get('printopia/employee', 'Employee::index');
 $routes->get('Printopia/employee', 'Employee::index');
 // $routes->get('printopia/admin/gallery/files', 'Admin::galleryFiles');
