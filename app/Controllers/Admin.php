@@ -130,5 +130,56 @@ class Admin extends BaseController {
             ->setHeader('Content-Type', $mimeType)
             ->setBody(file_get_contents($filePath));
     }
+
+    public function get_unread_chats()
+    {
+        try {
+            $db = \Config\Database::connect();
+            
+            // 1. Subquery to get the latest message ID per user
+            $subQuery = $db->table('messages')
+                        ->select('MAX(id)')
+                        ->where('sender', 'user')
+                        ->where('is_read', false)
+                        ->groupBy('user_id');
+
+            // 2. Main Query joining with users_tbl
+            $messages = $db->table('messages as m')
+                        ->select("
+                                m.id, 
+                                m.user_id, 
+                                m.content, 
+                                m.created_at, 
+                                CONCAT(u.first_name, ' ', u.last_name) as sender_name
+                        ") 
+                        ->join('users_tbl as u', 'u.user_id = m.user_id')
+                        ->whereIn('m.id', $subQuery)
+                        ->orderBy('m.created_at', 'DESC')
+                        ->get()
+                        ->getResultArray();
+
+            return $this->response->setJSON($messages);
+        } catch (\Exception $e) {
+            return $this->response->setJSON(['error' => $e->getMessage()])->setStatusCode(500);
+        }
+    }
+
+    public function mark_user_as_read($userId)
+    {
+        $db = \Config\Database::connect();
+        
+        // Update all unread messages from this specific customer
+        $db->table('messages')
+        ->where('user_id', $userId)
+        ->where('sender', 'user')
+        ->where('is_read', false)
+        ->update(['is_read' => true]);
+
+        if ($db->affectedRows() > 0) {
+            return $this->response->setJSON(['status' => 'success']);
+        }
+
+        return $this->response->setJSON(['status' => 'no_changes']);
+    }
 }
 ?>

@@ -6,6 +6,7 @@
         const root = document.querySelector('[data-notification-tab]');
         if (!root) return;
 
+        // --- 1. NOTIFICATIONS DATA ---
         const notifications = [
             {
                 id: 'notif-001',
@@ -81,6 +82,60 @@
             }
         ];
 
+        // --- 2. SUPABASE/DB SYNC LOGIC ---
+        async function syncDatabaseNotifications() {
+            try {
+                const response = await fetch('<?= base_url("admin/get_unread_chats") ?>');
+                if (!response.ok) return;
+                
+                const dbMessages = await response.json();
+
+                // Inside your syncDatabaseNotifications function
+                dbMessages.forEach(msg => {
+                    const userId = msg.user_id;
+                    const dbId = `db-user-${userId}`; // Unique ID per Customer
+                    
+                    const existingNotif = notifications.find(n => n.id === dbId);
+
+                    if (existingNotif) {
+                        // Update the existing notification with the newest message
+                        existingNotif.message = msg.content;
+                        existingNotif.timestamp = formatDbTime(msg.created_at);
+                        existingNotif.read = false;
+                        existingNotif.title = `Message from ${msg.sender_name}`;
+                    } else {
+                        // Create a new notification for this specific customer
+                        notifications.unshift({
+                            id: dbId,
+                            type: 'customer',
+                            title: `Message from ${msg.sender_name}`, 
+                            message: msg.content,
+                            timestamp: formatDbTime(msg.created_at),
+                            read: false,
+                            icon: '💬',
+                            is_from_db: true,
+                            db_user_id: userId // Used for the "Mark as Read" function
+                        });
+                    }
+                });
+                render(); 
+            } catch (err) {
+                console.error("Notification Sync Error:", err);
+            }
+        }
+
+        // Helper to make DB timestamps look like your hardcoded ones
+        function formatDbTime(dateString) {
+            if (!dateString) return 'Just now';
+            const date = new Date(dateString);
+            return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Check for new database messages every 10 seconds
+        setInterval(syncDatabaseNotifications, 10000);
+        syncDatabaseNotifications();
+
+        // --- 3. STATE & ELEMENTS ---
         const state = {
             search: '',
             filter: 'all',
@@ -94,6 +149,7 @@
         const notificationList = document.getElementById('notificationList');
         const paginationLine = document.getElementById('notificationPaginationLine');
 
+        // --- 4. CORE FUNCTIONS ---
         const getFilteredNotifications = () => {
             const keyword = state.search.toLowerCase();
             return notifications.filter((notif) => {
@@ -139,8 +195,34 @@
 
         const renderPagination = (totalRows) => {
             const totalPages = Math.max(1, Math.ceil(totalRows / state.pageSize));
+            
+            // Sync page state if rows decreased
             if (state.page > totalPages) state.page = totalPages;
-            paginationLine.innerHTML = `<span>Page</span><span class="current">${state.page}</span><span>of ${totalPages}</span>`;
+
+            paginationLine.innerHTML = `
+                <button type="button" class="pagination-btn" id="prevPage" ${state.page === 1 ? 'disabled' : ''}>&laquo; Prev</button>
+                <div class="pagination-info">
+                    <span>Page</span>
+                    <span class="current">${state.page}</span>
+                    <span>of ${totalPages}</span>
+                </div>
+                <button type="button" class="pagination-btn" id="nextPage" ${state.page === totalPages ? 'disabled' : ''}>Next &raquo;</button>
+            `;
+
+            // Attach listeners to the new buttons
+            document.getElementById('prevPage').onclick = () => {
+                if (state.page > 1) {
+                    state.page--;
+                    render();
+                }
+            };
+
+            document.getElementById('nextPage').onclick = () => {
+                if (state.page < totalPages) {
+                    state.page++;
+                    render();
+                }
+            };
         };
 
         const render = () => {
@@ -152,6 +234,7 @@
             renderPagination(filtered.length);
         };
 
+        // --- 5. EVENT LISTENERS ---
         searchInput.addEventListener('input', () => {
             state.search = searchInput.value.trim();
             state.page = 1;
@@ -174,7 +257,7 @@
             render();
         });
 
-        notificationList.addEventListener('click', (event) => {
+        notificationList.addEventListener('click', async (event) => {
             const actionBtn = event.target.closest('[data-action]');
             if (!actionBtn) return;
 
@@ -185,6 +268,10 @@
             if (!notif) return;
 
             if (action === 'mark-read') {
+                if (notif.is_from_db && notif.db_user_id) {
+                    // Call the new "mark_user_as_read" function using the user_id
+                    await fetch(`<?= base_url("admin/mark_user_as_read") ?>/${notif.db_user_id}`);
+                }
                 notif.read = !notif.read;
                 render();
             } else if (action === 'delete') {
