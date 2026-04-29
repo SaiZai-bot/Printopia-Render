@@ -104,6 +104,7 @@ class Filters extends BaseFilters
                 'Printopia/admin/discount/delete/*',
                 'Printopia/admin/discount/save-shipping',
                 'trello-task/proxy',
+                'trello-task/task_status/*',
                 'designs/upload',
                 'designs/delete/*',
                 'api/*',

@@ -46,6 +46,11 @@ $routes->get('trello-task/index.html', 'Admin::trelloTaskIndex');
 $routes->post('trello-task/proxy', 'Admin::trelloTaskProxy');
 $routes->get('trello-task/lib/(:any)', 'Admin::trelloTaskLibAsset/$1');
 $routes->get('trello-task/(:any)', 'Admin::trelloTaskAsset/$1');
+// Trello-task Supabase proxy for task_status_tbl (employee use)
+$routes->post('trello-task/task_status/load', 'Admin::taskStatusLoad');
+$routes->post('trello-task/task_status/get', 'Admin::taskStatusGet');
+$routes->post('trello-task/task_status/save', 'Admin::taskStatusSave');
+$routes->post('trello-task/task_status/delete', 'Admin::taskStatusDelete');
 
 // Support prefixed paths when app is accessed via /Printopia
 $routes->get('printopia', 'Index::index');

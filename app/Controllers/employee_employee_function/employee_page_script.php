@@ -1,10 +1,22 @@
 ﻿<script>
 const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
-        const CURRENT_EMPLOYEE_NAME = <?= json_encode(trim((string) (session()->get('user_name') ?? ''))); ?>;
+        const CURRENT_EMPLOYEE_NAME = <?= json_encode(trim((string) ($employeeName ?? session()->get('user_name') ?? ''))); ?>;
         const CHECKED_BY_STORAGE_KEY = 'checklistCheckedBy';
         const CONTROL_SETTINGS_KEY = 'printopiaControlSettingsV1';
         const EMPLOYEE_TASK_CACHE_KEY = 'printopiaEmployeeTaskCacheV1';
         const EMPLOYEE_TASK_CACHE_MAX_AGE_MS = 3 * 60 * 1000;
+    const EMPLOYEE_SUPABASE_URL = 'https://minktbutnmxwcinfxwpa.supabase.co';
+    const EMPLOYEE_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+    const CHECKLIST_CHECKED_BY_TABLE = 'task_status_tbl';
+    const employeeSupabaseClient = (typeof supabase !== 'undefined' && EMPLOYEE_SUPABASE_URL && EMPLOYEE_SUPABASE_KEY)
+        ? supabase.createClient(EMPLOYEE_SUPABASE_URL, EMPLOYEE_SUPABASE_KEY)
+        : null;
+    try {
+        console.log('employee-page: employeeSupabaseClient created?', !!employeeSupabaseClient, 'EMPLOYEE_SUPABASE_KEY length:', typeof EMPLOYEE_SUPABASE_KEY === 'string' ? EMPLOYEE_SUPABASE_KEY.length : 'undefined');
+    } catch (e) {
+        // ignore
+    }
+    let checklistCheckedByLoadPromise = null;
 
         const state = {
             selectedEmployee: CURRENT_EMPLOYEE_NAME || 'Employee',
@@ -137,6 +149,16 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             return String(text || '').trim().toLowerCase();
         }
 
+        function getEmployeeNameVariants(name) {
+            const normalized = normalizeEmployeeName(name);
+            if (!normalized) {
+                return [];
+            }
+
+            const firstName = normalized.split(' ')[0];
+            return Array.from(new Set([normalized, firstName]));
+        }
+
         function getEmployeeTaskCacheStore() {
             try {
                 return JSON.parse(localStorage.getItem(EMPLOYEE_TASK_CACHE_KEY) || '{}');
@@ -192,6 +214,103 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             }
         }
 
+        function writeChecklistCheckedByMap(map) {
+            localStorage.setItem(CHECKED_BY_STORAGE_KEY, JSON.stringify(map || {}));
+        }
+
+        async function loadChecklistCheckedByState() {
+            if (checklistCheckedByLoadPromise) {
+                return checklistCheckedByLoadPromise;
+            }
+
+            checklistCheckedByLoadPromise = (async function () {
+                const localMap = getChecklistCheckedByMap();
+
+                if (!employeeSupabaseClient) {
+                            // Fallback to server-side proxy if supabase client not present
+                            try {
+                                const resp = await fetch(TRELLO_PROXY_URL.replace('/proxy', '/task_status/load'), {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                });
+                                if (resp.ok) {
+                                    const data = await resp.json();
+                                    const nextMap = {};
+                                    (Array.isArray(data) ? data : []).forEach(function (row) {
+                                        const cardId = String(row?.card_id || '').trim();
+                                        const itemId = String(row?.item_id || '').trim();
+                                        const name = String(row?.checker_name || '').trim();
+                                        if (!cardId || !itemId || !name) return;
+                                        if (!nextMap[cardId]) nextMap[cardId] = {};
+                                        nextMap[cardId][itemId] = { name: name, checkedAt: String(row?.check_at || '').trim() };
+                                    });
+                                    writeChecklistCheckedByMap(nextMap);
+                                    return nextMap;
+                                }
+                            } catch (e) {
+                                console.warn('Server proxy load failed', e);
+                            }
+                            return localMap;
+                }
+                        const { data, error } = await employeeSupabaseClient
+                            .from(CHECKLIST_CHECKED_BY_TABLE)
+                            .select('card_id, item_id, checker_name, check_at');
+
+                        if (error) {
+                            console.warn('Failed to load checklist checked-by data from Supabase:', error.message || error);
+                            // If API key invalid or other auth error, fallback to server proxy
+                            try {
+                                const resp = await fetch(TRELLO_PROXY_URL.replace('/proxy', '/task_status/load'), {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                });
+                                if (resp.ok) {
+                                    const data2 = await resp.json();
+                                    const nextMap = {};
+                                    (Array.isArray(data2) ? data2 : []).forEach(function (row) {
+                                        const cardId = String(row?.card_id || '').trim();
+                                        const itemId = String(row?.item_id || '').trim();
+                                        const name = String(row?.checker_name || '').trim();
+                                        if (!cardId || !itemId || !name) return;
+                                        if (!nextMap[cardId]) nextMap[cardId] = {};
+                                        nextMap[cardId][itemId] = { name: name, checkedAt: String(row?.check_at || '').trim() };
+                                    });
+                                    writeChecklistCheckedByMap(nextMap);
+                                    return nextMap;
+                                }
+                            } catch (e) {
+                                console.warn('Server proxy fallback failed', e);
+                            }
+                            return localMap;
+                        }
+
+                        const nextMap = {};
+                        (Array.isArray(data) ? data : []).forEach(function (row) {
+                            const cardId = String(row?.card_id || '').trim();
+                            const itemId = String(row?.item_id || '').trim();
+                            const name = String(row?.checker_name || '').trim();
+
+                            if (!cardId || !itemId || !name) {
+                                return;
+                            }
+
+                            if (!nextMap[cardId]) {
+                                nextMap[cardId] = {};
+                            }
+
+                            nextMap[cardId][itemId] = {
+                                name: name,
+                                checkedAt: String(row?.check_at || '').trim()
+                            };
+                        });
+
+                        writeChecklistCheckedByMap(nextMap);
+                        return nextMap;
+            })();
+
+            return checklistCheckedByLoadPromise;
+        }
+
         function getChecklistCheckedBy(cardId, itemId) {
             const info = getChecklistCheckedByInfo(cardId, itemId);
             return info ? info.name : '';
@@ -227,7 +346,79 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                 name: checkedByName,
                 checkedAt: checkedAt || new Date().toISOString()
             };
-            localStorage.setItem(CHECKED_BY_STORAGE_KEY, JSON.stringify(map));
+            writeChecklistCheckedByMap(map);
+
+            if (!employeeSupabaseClient) {
+                // Use server proxy if no client available
+                void (async function () {
+                    try {
+                        await fetch(TRELLO_PROXY_URL.replace('/proxy', '/task_status/save'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams({ card_id: normalizedCardId, item_id: normalizedItemId, checker_name: normalizedName, check_at: normalizedCheckedAt })
+                        });
+                    } catch (e) {
+                        console.warn('Failed to save checklist row via server proxy', e);
+                    }
+                })();
+                return;
+            }
+
+            const normalizedCardId = String(cardId || '').trim();
+            const normalizedItemId = String(itemId || '').trim();
+            const normalizedName = String(checkedByName || '').trim();
+            const normalizedCheckedAt = checkedAt || new Date().toISOString();
+
+            if (!normalizedCardId || !normalizedItemId || !normalizedName) {
+                return;
+            }
+
+            void (async function () {
+                const payload = {
+                    card_id: normalizedCardId,
+                    item_id: normalizedItemId,
+                    checker_name: normalizedName,
+                    check_at: normalizedCheckedAt,
+                    task_status_name: 'checked'
+                };
+
+                // If client exists, let it handle persistence; otherwise we already returned after calling server proxy.
+                const { data: existingRow, error: lookupError } = await employeeSupabaseClient
+                    .from(CHECKLIST_CHECKED_BY_TABLE)
+                    .select('task_status_id')
+                    .eq('card_id', normalizedCardId)
+                    .eq('item_id', normalizedItemId)
+                    .maybeSingle();
+
+                if (lookupError) {
+                    console.warn('Failed to look up checklist row in Supabase:', lookupError.message || lookupError);
+                    // Try server proxy save fallback
+                    try {
+                        await fetch(TRELLO_PROXY_URL.replace('/proxy', '/task_status/save'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams({ card_id: normalizedCardId, item_id: normalizedItemId, checker_name: normalizedName, check_at: normalizedCheckedAt })
+                        });
+                    } catch (e) {
+                        console.warn('Server proxy save fallback failed', e);
+                    }
+                    return;
+                }
+
+                const request = existingRow?.task_status_id
+                    ? employeeSupabaseClient
+                        .from(CHECKLIST_CHECKED_BY_TABLE)
+                        .update(payload)
+                        .eq('task_status_id', existingRow.task_status_id)
+                    : employeeSupabaseClient
+                        .from(CHECKLIST_CHECKED_BY_TABLE)
+                        .insert([payload]);
+
+                const { error: saveError } = await request;
+                if (saveError) {
+                    console.warn('Failed to save checklist row to Supabase:', saveError.message || saveError);
+                }
+            })();
         }
 
         function formatCheckedByText(info) {
@@ -255,6 +446,15 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             return `Checked by: ${info.name} - ${timestamp}`;
         }
 
+        function resolveCheckedByDisplayName(itemName, info) {
+            const storedName = String(info?.name || '').trim();
+            if (storedName && !/^(admin|employee)$/i.test(storedName)) {
+                return storedName;
+            }
+
+            return state.selectedEmployee || CURRENT_EMPLOYEE_NAME || storedName;
+        }
+
         function clearChecklistCheckedBy(cardId, itemId) {
             const map = getChecklistCheckedByMap();
             if (!map[cardId]) return;
@@ -263,11 +463,65 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             if (Object.keys(map[cardId]).length === 0) {
                 delete map[cardId];
             }
-            localStorage.setItem(CHECKED_BY_STORAGE_KEY, JSON.stringify(map));
+            writeChecklistCheckedByMap(map);
+
+            if (!employeeSupabaseClient) {
+                // Use server proxy to delete
+                void (async function () {
+                    try {
+                        await fetch(TRELLO_PROXY_URL.replace('/proxy', '/task_status/delete'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams({ card_id: normalizedCardId, item_id: normalizedItemId })
+                        });
+                    } catch (e) {
+                        console.warn('Server proxy delete failed', e);
+                    }
+                })();
+                return;
+            }
+
+            const normalizedCardId = String(cardId || '').trim();
+            const normalizedItemId = String(itemId || '').trim();
+            if (!normalizedCardId || !normalizedItemId) {
+                return;
+            }
+
+            void (async function () {
+                const { data: existingRow, error: lookupError } = await employeeSupabaseClient
+                    .from(CHECKLIST_CHECKED_BY_TABLE)
+                    .select('task_status_id')
+                    .eq('card_id', normalizedCardId)
+                    .eq('item_id', normalizedItemId)
+                    .maybeSingle();
+
+                if (lookupError || !existingRow?.task_status_id) {
+                    // attempt server proxy delete whether or not row exists
+                    try {
+                        await fetch(TRELLO_PROXY_URL.replace('/proxy', '/task_status/delete'), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams({ card_id: normalizedCardId, item_id: normalizedItemId })
+                        });
+                    } catch (e) {
+                        console.warn('Server proxy delete fallback failed', e);
+                    }
+                    return;
+                }
+
+                const { error: deleteError } = await employeeSupabaseClient
+                    .from(CHECKLIST_CHECKED_BY_TABLE)
+                    .delete()
+                    .eq('task_status_id', existingRow.task_status_id);
+
+                if (deleteError) {
+                    console.warn('Failed to delete checklist row from Supabase:', deleteError.message || deleteError);
+                }
+            })();
         }
 
         function getCurrentEmployeeDisplayName() {
-            return state.selectedEmployee || 'Employee';
+            return state.selectedEmployee || CURRENT_EMPLOYEE_NAME || 'Employee';
         }
 
         async function trelloRequest(endpoint) {
@@ -615,7 +869,10 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                 return (checklist.checkItems || []).map(function (item) {
                     const done = item.state === 'complete';
                     const checkedByInfo = done ? getChecklistCheckedByInfo(task.cardId, item.id) : null;
-                    const checkedByText = checkedByInfo ? formatCheckedByText(checkedByInfo) : '';
+                    const checkedByDisplayName = checkedByInfo ? resolveCheckedByDisplayName(item.name, checkedByInfo) : '';
+                    const checkedByText = checkedByDisplayName
+                        ? formatCheckedByText({ ...checkedByInfo, name: checkedByDisplayName })
+                        : '';
                     const assignees = parseChecklistAssignees(item.name);
                     const isAssigned = assignees.includes(selected);
                     const itemHtml = `
@@ -802,7 +1059,7 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
 
                         // Mirror admin logic: persist checked-by metadata for checklist item.
                         if (newState === 'complete') {
-                            setChecklistCheckedBy(cardId, itemId, getCurrentEmployeeDisplayName());
+                            setChecklistCheckedBy(cardId, itemId, getCurrentEmployeeDisplayName(item.name));
                         } else {
                             clearChecklistCheckedBy(cardId, itemId);
                         }
@@ -933,6 +1190,10 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             const statusMessage = document.getElementById('employeeStatusMsg');
             const selectedEmployee = state.selectedEmployee;
 
+            void loadChecklistCheckedByState().catch(function (error) {
+                console.warn('Checklist checked-by hydration failed:', error);
+            });
+
             if (!force) {
                 const cachedEntry = readCachedEmployeeTasks(selectedEmployee);
                 if (cachedEntry) {
@@ -979,6 +1240,8 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                         listMap.set(list.id, list.name || 'Unknown');
                     });
 
+                    const selectedVariants = getEmployeeNameVariants(state.selectedEmployee);
+
                     boardData.cards.forEach(function (card) {
                         const cardChecklists = Array.isArray(card.checklists) ? card.checklists : [];
                         let isAssigned = false;
@@ -987,7 +1250,14 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                             const items = Array.isArray(checklist.checkItems) ? checklist.checkItems : [];
                             for (const item of items) {
                                 const assignees = parseChecklistAssignees(item.name);
-                                if (assignees.includes(selected)) {
+                                const matchesEmployee = assignees.some(function (assignee) {
+                                    const assigneeVariants = getEmployeeNameVariants(assignee);
+                                    return selectedVariants.some(function (variant) {
+                                        return assigneeVariants.includes(variant);
+                                    });
+                                });
+
+                                if (matchesEmployee) {
                                     isAssigned = true;
                                     break;
                                 }

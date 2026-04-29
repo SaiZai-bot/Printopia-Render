@@ -1,10 +1,17 @@
 ﻿<script>
 const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
-        const CURRENT_EMPLOYEE_NAME = <?= json_encode(trim((string) (session()->get('user_name') ?? ''))); ?>;
+        const CURRENT_EMPLOYEE_NAME = <?= json_encode(trim((string) ($employeeName ?? session()->get('user_name') ?? ''))); ?>;
         const CHECKED_BY_STORAGE_KEY = 'checklistCheckedBy';
         const CONTROL_SETTINGS_KEY = 'printopiaControlSettingsV1';
         const EMPLOYEE_TASK_CACHE_KEY = 'printopiaEmployeeTaskCacheV1';
         const EMPLOYEE_TASK_CACHE_MAX_AGE_MS = 3 * 60 * 1000;
+
+        const EMPLOYEE_SUPABASE_URL = 'https://minktbutnmxwcinfxwpa.supabase.co';
+            const EMPLOYEE_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+        const CHECKLIST_CHECKED_BY_TABLE = 'task_status_tbl';
+        const employeeSupabaseClient = (typeof supabase !== 'undefined' && EMPLOYEE_SUPABASE_URL && EMPLOYEE_SUPABASE_KEY)
+            ? supabase.createClient(EMPLOYEE_SUPABASE_URL, EMPLOYEE_SUPABASE_KEY)
+            : null;
 
         const state = {
             selectedEmployee: CURRENT_EMPLOYEE_NAME || 'Employee',
@@ -137,6 +144,16 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             return String(text || '').trim().toLowerCase();
         }
 
+        function getEmployeeNameVariants(name) {
+            const normalized = normalizeEmployeeName(name);
+            if (!normalized) {
+                return [];
+            }
+
+            const firstName = normalized.split(' ')[0];
+            return Array.from(new Set([normalized, firstName]));
+        }
+
         function getEmployeeTaskCacheStore() {
             try {
                 return JSON.parse(localStorage.getItem(EMPLOYEE_TASK_CACHE_KEY) || '{}');
@@ -255,6 +272,15 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             return `Checked by: ${info.name} - ${timestamp}`;
         }
 
+        function resolveCheckedByDisplayName(itemName, info) {
+            const storedName = String(info?.name || '').trim();
+            if (storedName && !/^(admin|employee)$/i.test(storedName)) {
+                return storedName;
+            }
+
+            return state.selectedEmployee || CURRENT_EMPLOYEE_NAME || storedName;
+        }
+
         function clearChecklistCheckedBy(cardId, itemId) {
             const map = getChecklistCheckedByMap();
             if (!map[cardId]) return;
@@ -267,7 +293,7 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
         }
 
         function getCurrentEmployeeDisplayName() {
-            return state.selectedEmployee || 'Employee';
+            return state.selectedEmployee || CURRENT_EMPLOYEE_NAME || 'Employee';
         }
 
         async function trelloRequest(endpoint) {
@@ -615,7 +641,10 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                 return (checklist.checkItems || []).map(function (item) {
                     const done = item.state === 'complete';
                     const checkedByInfo = done ? getChecklistCheckedByInfo(task.cardId, item.id) : null;
-                    const checkedByText = checkedByInfo ? formatCheckedByText(checkedByInfo) : '';
+                    const checkedByDisplayName = checkedByInfo ? resolveCheckedByDisplayName(item.name, checkedByInfo) : '';
+                    const checkedByText = checkedByDisplayName
+                        ? formatCheckedByText({ ...checkedByInfo, name: checkedByDisplayName })
+                        : '';
                     const assignees = parseChecklistAssignees(item.name);
                     const isAssigned = assignees.includes(selected);
                     const itemHtml = `
@@ -802,7 +831,7 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
 
                         // Mirror admin logic: persist checked-by metadata for checklist item.
                         if (newState === 'complete') {
-                            setChecklistCheckedBy(cardId, itemId, getCurrentEmployeeDisplayName());
+                            setChecklistCheckedBy(cardId, itemId, getCurrentEmployeeDisplayName(item.name));
                         } else {
                             clearChecklistCheckedBy(cardId, itemId);
                         }
@@ -933,6 +962,10 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             const statusMessage = document.getElementById('employeeStatusMsg');
             const selectedEmployee = state.selectedEmployee;
 
+            void loadChecklistCheckedByState().catch(function (error) {
+                console.warn('Checklist checked-by hydration failed:', error);
+            });
+
             if (!force) {
                 const cachedEntry = readCachedEmployeeTasks(selectedEmployee);
                 if (cachedEntry) {
@@ -970,7 +1003,7 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                 });
 
                 const boardsData = await Promise.all(boardCardPromises);
-                const selected = normalize(state.selectedEmployee);
+                const selectedVariants = getEmployeeNameVariants(state.selectedEmployee);
                 const collected = [];
 
                 boardsData.forEach(function (boardData) {
@@ -987,7 +1020,14 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                             const items = Array.isArray(checklist.checkItems) ? checklist.checkItems : [];
                             for (const item of items) {
                                 const assignees = parseChecklistAssignees(item.name);
-                                if (assignees.includes(selected)) {
+                                const matchesEmployee = assignees.some(function (assignee) {
+                                    const assigneeVariants = getEmployeeNameVariants(assignee);
+                                    return selectedVariants.some(function (variant) {
+                                        return assigneeVariants.includes(variant);
+                                    });
+                                });
+
+                                if (matchesEmployee) {
                                     isAssigned = true;
                                     break;
                                 }

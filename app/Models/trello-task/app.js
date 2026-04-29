@@ -29,6 +29,13 @@ const supabaseClient = (typeof supabase !== 'undefined' && SUPABASE_URL && SUPAB
     ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
     : null;
 
+// Diagnostic: log whether supabase client was created and key length (masked)
+try {
+    console.log('trello-task: supabaseClient created?', !!supabaseClient, 'SUPABASE_KEY length:', typeof SUPABASE_KEY === 'string' ? SUPABASE_KEY.length : 'undefined');
+} catch (e) {
+    // ignore in environments without console
+}
+
 let checklistCheckedByCache = {};
 let checklistCheckedByLoadPromise = null;
 // Calendar notes cache + loader
@@ -851,6 +858,20 @@ function formatCheckedByText(info) {
     return `Checked by: ${info.name} · ${timestamp}`;
 }
 
+function resolveCheckedByDisplayName(itemName, info) {
+    const storedName = String(info?.name || '').trim();
+    if (storedName && !/^(admin|employee)$/i.test(storedName)) {
+        return storedName;
+    }
+
+    const assigneeName = getChecklistAssigneeName(itemName);
+    if (assigneeName) {
+        return assigneeName;
+    }
+
+    return storedName;
+}
+
 function clearChecklistCheckedBy(cardId, itemId) {
     const map = getChecklistCheckedByMap();
     if (!map[cardId]) return;
@@ -864,7 +885,12 @@ function clearChecklistCheckedBy(cardId, itemId) {
     void removeChecklistCheckedByEntry(cardId, itemId);
 }
 
-function getCurrentOperatorName() {
+function getCurrentOperatorName(itemName = '') {
+    const assigneeName = getChecklistAssigneeName(itemName);
+    if (assigneeName) {
+        return assigneeName;
+    }
+
     if (employeeAccessMode && currentEmployeeName) {
         return currentEmployeeName;
     }
@@ -876,6 +902,20 @@ function getEmployeeNameVariants(name) {
     if (!normalized) return [];
     const firstName = normalized.split(' ')[0];
     return Array.from(new Set([normalized, firstName]));
+}
+
+function getChecklistAssigneeName(itemName) {
+    const raw = String(itemName || '').trim();
+    if (!raw) {
+        return '';
+    }
+
+    const match = raw.match(/\s(?:->|=>|:|\u2014|\u2013|-)+\s(.+)$/);
+    if (!match || !match[1]) {
+        return '';
+    }
+
+    return String(match[1]).split(',')[0].trim();
 }
 
 function extractAssigneeNamesFromCard(card) {
@@ -4916,7 +4956,10 @@ async function showCardDetails(cardId) {
                     const disabled = canEditChecklistItem ? '' : 'disabled';
                     const permissionHint = canEditChecklistItem ? '' : 'title="You can only update steps assigned to you"';
                     const checkedByInfo = getChecklistCheckedByInfo(card.id, item.id);
-                    const checkedByText = formatCheckedByText(checkedByInfo);
+                    const checkedByDisplayName = resolveCheckedByDisplayName(item.name, checkedByInfo);
+                    const checkedByText = checkedByDisplayName
+                        ? formatCheckedByText({ ...checkedByInfo, name: checkedByDisplayName })
+                        : '';
                     const checkedByHTML = (item.state === 'complete' && checkedByText)
                         ? escapeHtml(checkedByText)
                         : '';
@@ -5553,7 +5596,7 @@ async function saveEditedCardDetails(cardId) {
                     }
 
                     if (nextState === 'complete') {
-                        setChecklistCheckedBy(cardId, itemId, getCurrentOperatorName());
+                        setChecklistCheckedBy(cardId, itemId, getCurrentOperatorName(persistedName));
                     } else {
                         clearChecklistCheckedBy(cardId, itemId);
                     }
@@ -5569,7 +5612,7 @@ async function saveEditedCardDetails(cardId) {
                     }
 
                     if (nextState === 'complete') {
-                        setChecklistCheckedBy(cardId, createdItem.id, getCurrentOperatorName());
+                        setChecklistCheckedBy(cardId, createdItem.id, getCurrentOperatorName(persistedName));
                     }
                 }
             }
@@ -5709,9 +5752,11 @@ async function updateChecklistItem(cardId, checkItemId, isComplete) {
             }
         }
 
+        const checklistItemName = String(label?.textContent || '').trim();
+
         if (checkedByElement) {
             checkedByElement.textContent = isComplete
-                ? formatCheckedByText({ name: getCurrentOperatorName(), checkedAt: new Date().toISOString() })
+            ? formatCheckedByText({ name: getCurrentOperatorName(checklistItemName), checkedAt: new Date().toISOString() })
                 : '';
         }
         
@@ -5724,7 +5769,7 @@ async function updateChecklistItem(cardId, checkItemId, isComplete) {
         console.log('Checklist item updated:', checkItemId, state);
 
         if (isComplete) {
-            setChecklistCheckedBy(cardId, checkItemId, getCurrentOperatorName());
+            setChecklistCheckedBy(cardId, checkItemId, getCurrentOperatorName(checklistItemName));
         } else {
             clearChecklistCheckedBy(cardId, checkItemId);
         }
