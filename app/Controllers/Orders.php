@@ -13,7 +13,16 @@ class Orders extends Controller
         return view('custom_prints_view', $data);
     }
 
-    public function submit_custom()
+    public function purchase_order_form($product)
+    {
+        $data['product_key'] = strtolower($product);           
+        $data['product_name'] = ucwords(str_replace(['-', '_'], ' ', $product));
+        $data['title'] = 'Custom ' . $data['product_name'] . ' Purchase Order Form';
+
+        return view('purchase_order_form_view', $data);
+    }
+
+    public function submit_custom($product = null)
     {
         try {
             $db = \Config\Database::connect();
@@ -21,10 +30,12 @@ class Orders extends Controller
             
             // 1. Validation & File Check
             $projectTitle = $this->request->getPost('project_title');
-            $files = $this->request->getFileMultiple('design_files');
+            $designInfo = $this->request->getPost('design_info');
+            $files = $this->request->getFileMultiple('design_files') ?? [];
+            $hasValidFile = ! empty($files) && isset($files[0]) && $files[0]->isValid();
 
-            if (empty($projectTitle) || empty($files) || !$files[0]->isValid()) {
-                return $this->response->setJSON(['status' => 'error', 'message' => 'Missing project title or files.']);
+            if (empty($projectTitle) || (! $hasValidFile && empty($designInfo))) {
+                return $this->response->setJSON(['status' => 'error', 'message' => 'Missing project title or design data.']);
             }
 
             // 2. Upload to Cloudinary
@@ -33,17 +44,23 @@ class Orders extends Controller
             $uploadPreset = "ml_default"; 
 
             foreach ($files as $file) {
-                if ($file->isValid() && !$file->hasMoved()) {
+                if ($file && $file->isValid() && ! $file->hasMoved()) {
                     $url = $this->uploadToCloudinary($file->getRealPath(), $cloudinaryName, $uploadPreset);
-                    if ($url) $uploadedUrls[] = $url;
+                    if ($url) {
+                        $uploadedUrls[] = $url;
+                    }
                 }
+            }
+
+            if (empty($uploadedUrls) && ! empty($designInfo)) {
+                $uploadedUrls[] = $designInfo;
             }
 
             // 3. Prepare Order Data
             $dbData = [
                 'user_id'           => session()->get('user_id') ?? 1,
                 'order_name'        => $projectTitle, 
-                'order_type'        => $this->request->getPost('project_type'),
+                'order_type'        => $this->request->getPost('project_type') ?: ($product ?: 'custom-order'),
                 'material_type'     => $this->request->getPost('material_type'),
                 'description'       => $this->request->getPost('description'),
                 'delivery_method'   => $this->request->getPost('delivery'),

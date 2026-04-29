@@ -51,11 +51,16 @@ $routes->get('Printopia/contact', 'Contact::index');
 $routes->get('custom-prints', 'Index::customPrints');
 $routes->get('custom-prints', 'Orders::custom_order');
 $routes->post('orders/submit_custom', 'Orders::submit_custom');
+$routes->get('custom-mugs', 'Index::customMug');
+$routes->get('custom-mug/purchase-order-form', 'PurchaseOrderForm::index');
+$routes->get('custom-(:segment)/purchase-order-form', 'Orders::purchase_order_form/$1');
+$routes->post('custom-(:segment)/purchase-order-form/submit', 'Orders::submit_custom/$1');
+// $routes->post('custom-order/purchase-order-form/submit', 'Orders::submit_custom');
+
 
 $routes->get('paper-prints', 'Index::paperPrints');
 $routes->get('printopia/custom-tshirts', 'Index::customTshirt');
 $routes->get('Printopia/custom-tshirts', 'Index::customTshirt');
-$routes->get('custom-mugs', 'Index::customMug');
 $routes->get('printopia/custom-plaques', 'Index::customPlaque');
 $routes->get('Printopia/custom-plaques', 'Index::customPlaque');
 $routes->get('printopia/custom-totebags', 'Index::customTotebag');
@@ -71,8 +76,6 @@ $routes->get('Printopia/employee', 'Employee::index');
 // $routes->get('printopia/admin/gallery/file/(:any)', 'Admin::galleryFile/$1');
 // $routes->get('Printopia/admin/gallery/file/(:any)', 'Admin::galleryFile/$1');
 
-$routes->get('custom-mug/purchase-order-form', 'PurchaseOrderForm::viewform');
-$routes->post('custom-mug/purchase-order-form/submit', 'PurchaseOrderForm::submit');
 
 // Gallery Group
 $routes->group('printopia/admin/gallery', function($routes) {

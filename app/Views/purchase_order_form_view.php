@@ -75,68 +75,179 @@
 <body>
     <?= view('include/head_view', ['title' => $title]); ?>
     <?= view('include/nav_view', ['activePage' => 'products']); ?>
+    <?php
+    // Ensure $product_key is always defined. If the controller didn't provide it,
+    // try to infer from the URI (e.g. 'custom-mug' -> 'mug'), otherwise fall back to 'mug'.
+    if (! isset($product_key) || empty($product_key)) {
+        $firstSeg = service('uri')->getSegment(1) ?? '';
+        $product_key = preg_replace('/^custom-/', '', $firstSeg);
+    }
+    ?>
     <div class="main-content" id="main-content">
         <h1>Purchase Order Form</h1>
         <p>Fill in the details to complete the Order</p>
-        <form id="purchaseOrderForm" enctype="multipart/form-data">
+        <div class="success-message" id="successMsg" style="display:none;">
+            ✓ Your order has been submitted successfully!
+        </div>
+        <div class="error-message" id="errorMsg" style="display:none;">
+            ✗ Please fill in all required fields.
+        </div>
+        <form id="purchaseOrderForm" action="<?= base_url('custom-' . ($product_key) . '/purchase-order-form/submit'); ?>" method="POST" enctype="multipart/form-data">
+            <?= csrf_field(); ?>
             <label>Project Title:
-                <input type="text" name="projectTitle" required>
+                <input type="text" class="form-control" name="project_title" required>
             </label>
             <label>Type of Material:
-                <select name="materialType" required>
+                <select class="form-select" name="material_type" required>
                     <option value="">Select</option>
-                    <option value="standard-paper">Ceramic</option>
-                    <option value="glossy-paper">Stainless Steel</option>
-                    <option value="matte-paper">Plastic</option>
+                    <option value="ceramic">Ceramic</option>
+                    <option value="stainless-steel">Stainless Steel</option>
+                    <option value="plastic">Plastic</option>
                 </select>
             </label>
             <label>Quantity:
-                <input type="number" name="quantity" min="1" required>
+                <input type="number" class="form-control" name="quantity" min="1" required>
             </label>
             <label>Estimated Deadline:
-                <input type="date" name="deadline" required>
+                <input type="date" class="form-control" name="deadline" required>
             </label>
             <div class="radio-group">
                 Delivery method:
-                <label><input type="radio" name="delivery" value="pickup" required> Pick up</label>
-                <label><input type="radio" name="delivery" value="deliver"> Deliver</label>
+                <label><input type="radio" class="form-check-input" name="delivery" value="pickup" required> Pick up</label>
+                <label><input type="radio" class="form-check-input" name="delivery" value="deliver"> Deliver</label>
             </div>
             <div class="radio-group">
                 Payment method:
-                <label><input type="radio" name="payment" value="cash" required> Cash</label>
-                <label><input type="radio" name="payment" value="gcash"> Gcash</label>
+                <label><input type="radio" class="form-check-input" name="payment" value="cash" required> Cash</label>
+                <label><input type="radio" class="form-check-input" name="payment" value="gcash"> Gcash</label>
             </div>
             <label>Detailed Description
-                <textarea name="description" required></textarea>
+                <textarea class="form-control" name="description" required></textarea>
             </label>
+            <input type="hidden" name="project_type" value="<?= esc($product_key) ?>">
             <input type="hidden" name="design_info" id="design_info" value="">
-            <button type="submit">Submit</button>
+            <input type="file" id="generatedDesignFile" name="design_files[]" accept=".glb,.gltf,.obj,.stl,.zip" style="display:none;">
+            <div class="form-actions">
+                <button type="submit" class="btn-submit"><i class="bi bi-check-lg"></i> Submit Order</button>
+            </div>
         </form>
     
     </div>
     <script>
 
         // On page load, set the hidden input with design info from localStorage
-        document.addEventListener('DOMContentLoaded', function() {
-            const design = localStorage.getItem('mugDesignData');
+            document.addEventListener('DOMContentLoaded', function() {
+            const productKey = '<?= esc($product_key ?? 'mug') ?>';
+            const design = localStorage.getItem(`${productKey}DesignData`) || localStorage.getItem('designData') || localStorage.getItem('mugDesignData');
             if (design) {
                 document.getElementById('design_info').value = design;
             }
+
+            const storedBase64 =
+                localStorage.getItem(`${productKey}DesignFileBase64`) ||
+                localStorage.getItem('designFileBase64') ||
+                localStorage.getItem('mugDesignFileBase64');
+            if (storedBase64) {
+                const storedName =
+                    localStorage.getItem(`${productKey}DesignFileName`) ||
+                    localStorage.getItem('designFileName') ||
+                    localStorage.getItem('mugDesignFileName') ||
+                    'design.glb';
+                const storedType =
+                    localStorage.getItem(`${productKey}DesignFileType`) ||
+                    localStorage.getItem('designFileType') ||
+                    localStorage.getItem('mugDesignFileType') ||
+                    'model/gltf-binary';
+                const blob = base64ToBlob(storedBase64, storedType);
+                attachGeneratedFileToInput(blob, storedName, storedType);
+            }
         });
 
-        // Submit via AJAX to order_function.php
-        document.getElementById('purchaseOrderForm').addEventListener('submit', async function(e) {
+        function base64ToBlob(base64, mimeType) {
+            const raw = atob(base64.replace(/^data:.*;base64,/, ''));
+            const arr = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) {
+                arr[i] = raw.charCodeAt(i);
+            }
+            return new Blob([arr], { type: mimeType });
+        }
+
+        function attachGeneratedFileToInput(fileBlob, filename = 'design.glb', mime = 'model/gltf-binary') {
+            const fileInput = document.getElementById('generatedDesignFile');
+            if (!fileInput || !fileBlob) {
+                return;
+            }
+            const generatedFile = new File([fileBlob], filename, { type: mime });
+            const dt = new DataTransfer();
+            dt.items.add(generatedFile);
+            fileInput.files = dt.files;
+        }
+
+        window.attachGeneratedFileToInput = attachGeneratedFileToInput;
+
+        // Robust AJAX form submission (copied and adapted from custom_prints_view)
+        const form = document.getElementById('purchaseOrderForm');
+        const successMsg = document.getElementById('successMsg');
+        const errorMsg = document.getElementById('errorMsg');
+        const submitBtn = form.querySelector('.btn-submit');
+
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const formData = new FormData(this);
-            const response = await fetch(baseUrl + 'custom-mug/purchase-order-form/submit', {
-                method: 'POST',
-                body: formData
+            // Validation logic
+            const requiredFields = form.querySelectorAll('[required]');
+            let isValid = true;
+            requiredFields.forEach(field => {
+                if (field.type === 'radio') {
+                    if (!form.querySelector(`input[name="${field.name}"]:checked`)) isValid = false;
+                } else if (!field.value.trim()) {
+                    isValid = false;
+                }
             });
-            if (response.ok) {
-                alert('Order submitted!');
-                this.reset();
-            } else {
-                alert('Submission failed.');
+
+            if (!isValid) {
+                errorMsg.style.display = 'block';
+                successMsg.style.display = 'none';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processing...';
+
+            const formData = new FormData(form);
+            const csrfInput = form.querySelector('input[name][type="hidden"]');
+            if (csrfInput) {
+                formData.append(csrfInput.name, csrfInput.value);
+            }
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+
+                let result;
+                try {
+                    result = await response.json();
+                } catch {
+                    result = {};
+                }
+
+                if (result.status === 'success') {
+                    successMsg.style.display = 'block';
+                    errorMsg.style.display = 'none';
+                    form.reset();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    throw new Error(result.message || 'Server error');
+                }
+            } catch (err) {
+                errorMsg.innerText = "✗ Error: " + err.message;
+                errorMsg.style.display = 'block';
+                successMsg.style.display = 'none';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Submit Order';
             }
         });
     </script>
