@@ -126,7 +126,7 @@
             </label>
             <input type="hidden" name="project_type" value="<?= esc($product_key) ?>">
             <input type="hidden" name="design_info" id="design_info" value="">
-            <input type="file" id="generatedDesignFile" name="design_files[]" accept=".glb,.gltf,.obj,.stl,.zip" style="display:none;">
+            <input type="file" id="generatedDesignFile" name="design_files[]" accept=".glb,.gltf,.obj,.stl,.zip,.json" style="display:none;">
             <div class="form-actions">
                 <button type="submit" class="btn-submit"><i class="bi bi-check-lg"></i> Submit Order</button>
             </div>
@@ -134,10 +134,19 @@
     
     </div>
     <script>
+        const productKey = '<?= esc($product_key ?? 'mug') ?>';
+
+        function attachGeneratedFileFromString(fileContent, filename = 'design-data.json', mime = 'application/json') {
+            if (!fileContent) {
+                return;
+            }
+
+            const blob = new Blob([fileContent], { type: mime });
+            attachGeneratedFileToInput(blob, filename, mime);
+        }
 
         // On page load, set the hidden input with design info from localStorage
-            document.addEventListener('DOMContentLoaded', function() {
-            const productKey = '<?= esc($product_key ?? 'mug') ?>';
+        document.addEventListener('DOMContentLoaded', function() {
             const design = localStorage.getItem(`${productKey}DesignData`) || localStorage.getItem('designData') || localStorage.getItem('mugDesignData');
             if (design) {
                 document.getElementById('design_info').value = design;
@@ -160,6 +169,8 @@
                     'model/gltf-binary';
                 const blob = base64ToBlob(storedBase64, storedType);
                 attachGeneratedFileToInput(blob, storedName, storedType);
+            } else if (design) {
+                attachGeneratedFileFromString(design, `${productKey}-design.json`, 'application/json');
             }
         });
 
@@ -213,6 +224,14 @@
 
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processing...';
+
+            const generatedFileInput = document.getElementById('generatedDesignFile');
+            if (generatedFileInput && (!generatedFileInput.files || generatedFileInput.files.length === 0)) {
+                const designInfoValue = document.getElementById('design_info')?.value;
+                if (designInfoValue) {
+                    attachGeneratedFileFromString(designInfoValue, `${productKey || 'design'}-design.json`, 'application/json');
+                }
+            }
 
             const formData = new FormData(form);
             const csrfInput = form.querySelector('input[name][type="hidden"]');

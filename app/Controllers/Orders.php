@@ -45,6 +45,16 @@ class Orders extends Controller
 
             foreach ($files as $file) {
                 if ($file && $file->isValid() && ! $file->hasMoved()) {
+                    $mimeType = strtolower((string) $file->getMimeType());
+                    $extension = strtolower((string) $file->getClientExtension());
+
+                    if (in_array($mimeType, ['application/json', 'text/plain'], true) || $extension === 'json') {
+                        $storedName = $file->getRandomName();
+                        $file->move(WRITEPATH . 'uploads', $storedName);
+                        $uploadedUrls[] = 'uploads/' . $storedName;
+                        continue;
+                    }
+
                     $url = $this->uploadToCloudinary($file->getRealPath(), $cloudinaryName, $uploadPreset);
                     if ($url) {
                         $uploadedUrls[] = $url;
