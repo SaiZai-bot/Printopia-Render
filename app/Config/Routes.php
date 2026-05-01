@@ -64,6 +64,7 @@ $routes->get('Printopia/contact', 'Contact::index');
 $routes->get('custom-prints', 'Index::customPrints');
 $routes->get('custom-prints', 'Orders::custom_order');
 $routes->post('orders/submit_custom', 'Orders::submit_custom');
+$routes->post('orders/submit_custom/(:any)', 'Orders::submit_custom/$1');
 $routes->get('custom-mugs', 'Index::customMug');
 $routes->get('custom-mug/purchase-order-form', 'PurchaseOrderForm::index');
 $routes->get('custom-(:segment)/purchase-order-form', 'Orders::purchase_order_form/$1');

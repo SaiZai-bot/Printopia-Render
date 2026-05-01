@@ -434,41 +434,40 @@
     <div class="main-content" id="main-content">
         <div class="page-header">
             <h1>Paper Prints</h1>
+            <p>High-quality printing for documents, posters, and professional projects.</p>
         </div>
 
         <div class="form-card">
-            <div class="success-message" id="successMsg">
-                ✓ Your custom order has been submitted successfully!
+            <div class="success-message" id="successMsg" style="display: none;">
+                ✓ Your paper print order has been submitted successfully!
             </div>
-            <div class="error-message" id="errorMsg">
+            <div class="error-message" id="errorMsg" style="display: none;">
                 ✗ Please fill in all required fields.
             </div>
 
-            <form id="customOrderForm">
+            <form id="paperOrderForm" action="<?= base_url('orders/submit_custom/paper-prints'); ?>" method="POST" enctype="multipart/form-data">
+                <?= csrf_field(); ?>
                 <div class="form-sections-grid">
                     <!-- LEFT COLUMN -->
                     <div class="form-column">
-                        <!-- Project Information Section -->
                         <div class="form-section">
                             <div class="section-title">
-                                <div class="icon-section">
-                                    <i class="bi bi-briefcase"></i>
-                                </div>
+                                <div class="icon-section"><i class="bi bi-briefcase"></i></div>
                                 Project Information
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="projectTitle">Project Title *</label>
-                                    <input type="text" class="form-control" id="projectTitle" placeholder="Give your project a name" required>
+                                    <input type="text" class="form-control" name="project_title" id="projectTitle" placeholder="e.g., Marketing Flyers" required>
                                 </div>
                                 <div class="form-group">
-                                    <label for="projectType">Project Type *</label>
-                                    <input type="text" class="form-control" id="projectType" placeholder="e.g., Branding, Packaging" required>
+                                    <label for="projectType">Print Category *</label>
+                                    <input type="text" class="form-control" name="project_type" id="projectType" value="Paper Printing" readonly required>
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label for="materialType">Type of Material *</label>
-                                <select class="form-select" id="materialType" required>
+                                <label for="materialType">Paper Stock *</label>
+                                <select class="form-select" name="material_type" id="materialType" required>
                                     <option value="">Select Paper Type</option>
                                     <option value="standard-paper">Standard Paper</option>
                                     <option value="glossy-paper">Glossy Paper</option>
@@ -482,26 +481,23 @@
                             </div>
                         </div>
 
-                        <!-- Technical Details Section -->
                         <div class="form-section">
                             <div class="section-title">
-                                <div class="icon-section">
-                                    <i class="bi bi-pencil-square"></i>
-                                </div>
+                                <div class="icon-section"><i class="bi bi-pencil-square"></i></div>
                                 Technical Details
                             </div>
                             <div class="form-group">
-                                <label for="description">Detailed Description *</label>
-                                <textarea class="form-control" id="description" placeholder="Describe your project in detail, dimensions, colors, specifications, etc." required></textarea>
+                                <label for="description">Printing Instructions *</label>
+                                <textarea class="form-control" name="description" id="description" placeholder="Specify dimensions (e.g., A4, Letter), color settings, or binding requirements." required></textarea>
                             </div>
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label for="quantity">Quantity *</label>
-                                    <input type="number" class="form-control" id="quantity" placeholder="How many units?" min="1" required>
+                                    <label for="quantity">Number of Copies *</label>
+                                    <input type="number" class="form-control" name="quantity" id="quantity" min="1" required>
                                 </div>
                                 <div class="form-group">
-                                    <label for="deadline">Estimated Deadline *</label>
-                                    <input type="date" class="form-control" id="deadline" required>
+                                    <label for="deadline">Need it by *</label>
+                                    <input type="date" class="form-control" name="deadline" id="deadline" required>
                                 </div>
                             </div>
                         </div>
@@ -509,65 +505,56 @@
 
                     <!-- RIGHT COLUMN -->
                     <div class="form-column">
-                        <!-- File Upload Section -->
                         <div class="form-section">
                             <div class="section-title">
-                                <div class="icon-section">
-                                    <i class="bi bi-cloud-arrow-up"></i>
-                                </div>
-                                Upload Files
+                                <div class="icon-section"><i class="bi bi-cloud-arrow-up"></i></div>
+                                Upload Documents
                             </div>
                             <div class="form-group">
-                                <label>Design Files or Reference Images</label>
+                                <label>Upload PDF or Images</label>
                                 <div class="upload-area" id="uploadArea">
                                     <i class="bi bi-file-arrow-up"></i>
-                                    <p>Click to upload or drag and drop</p>
-                                    <span class="text-muted">PNG, JPG, PDF, AI, PSD up to 50MB</span>
-                                    <input type="file" id="fileInput" multiple style="display: none;">
+                                    <p id="uploadText">Click to upload or drag and drop</p>
+                                    <span class="text-muted">PDF, PNG, JPG up to 50MB</span>
+                                    <input type="file" name="design_files[]" id="fileInput" multiple style="display: none;">
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Delivery & Payment Section -->
                         <div class="form-section">
                             <div class="section-title">
-                                <div class="icon-section">
-                                    <i class="bi bi-truck"></i>
-                                </div>
+                                <div class="icon-section"><i class="bi bi-truck"></i></div>
                                 Delivery & Payment
                             </div>
-                            
                             <div class="form-group">
                                 <label>Delivery Method *</label>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="delivery" id="delivery_pickup" value="pickup" required>
-                                    <label class="form-check-label" for="delivery_pickup">Pick up</label>
+                                    <input class="form-check-input" type="radio" name="delivery" id="del_pickup" value="pickup" required>
+                                    <label class="form-check-label" for="del_pickup">Pick up at Store</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="delivery" id="delivery_deliver" value="deliver">
-                                    <label class="form-check-label" for="delivery_deliver">Deliver</label>
+                                    <input class="form-check-input" type="radio" name="delivery" id="del_deliver" value="deliver">
+                                    <label class="form-check-label" for="del_deliver">Home Delivery</label>
                                 </div>
                             </div>
-
                             <div class="form-group">
                                 <label>Payment Method *</label>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="payment" id="payment_cash" value="cash" required>
-                                    <label class="form-check-label" for="payment_cash">Cash</label>
+                                    <input class="form-check-input" type="radio" name="payment" id="pay_cash" value="cash" required>
+                                    <label class="form-check-label" for="pay_cash">Cash on Hand</label>
                                 </div>
                                 <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="payment" id="payment_gcash" value="gcash">
-                                    <label class="form-check-label" for="payment_gcash">Gcash</label>
+                                    <input class="form-check-input" type="radio" name="payment" id="pay_gcash" value="gcash">
+                                    <label class="form-check-label" for="pay_gcash">GCash</label>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Form Actions -->
                 <div class="form-actions">
                     <button type="submit" class="btn-submit">
-                        <i class="bi bi-check-lg"></i> Submit Order
+                        <i class="bi bi-check-lg"></i> Submit Print Order
                     </button>
                     <button type="reset" class="btn-reset">Clear Form</button>
                 </div>
@@ -576,65 +563,58 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="<?= base_url('hci-assist.js'); ?>"></script>
     <script>
-        // File upload handling
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
-
-        uploadArea.addEventListener('click', () => fileInput.click());
-
-        uploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.15)';
-        });
-
-        uploadArea.addEventListener('dragleave', () => {
-            uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.05)';
-        });
-
-        uploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.05)';
-            fileInput.files = e.dataTransfer.files;
-        });
-
-        // Form submission
-        const form = document.getElementById('customOrderForm');
+        const uploadText = document.getElementById('uploadText');
+        const form = document.getElementById('paperOrderForm');
+        const submitBtn = form.querySelector('.btn-submit');
         const successMsg = document.getElementById('successMsg');
         const errorMsg = document.getElementById('errorMsg');
 
-        form.addEventListener('submit', (e) => {
+        // File Selection Logic
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', () => {
+            const count = fileInput.files.length;
+            uploadText.innerText = count > 0 ? `${count} file(s) selected` : "Click to upload or drag and drop";
+        });
+
+        // AJAX Submission Logic
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            // Simple validation
-            const requiredFields = form.querySelectorAll('[required]');
-            let isValid = true;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Processing...';
 
-            requiredFields.forEach(field => {
-                if (field.type === 'radio') {
-                    const radioGroup = form.querySelector(`input[name="${field.name}"]:checked`);
-                    if (!radioGroup) isValid = false;
-                } else if (!field.value.trim()) {
-                    isValid = false;
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    successMsg.style.display = 'block';
+                    errorMsg.style.display = 'none';
+                    form.reset();
+                    uploadText.innerText = "Click to upload or drag and drop";
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    throw new Error(result.message || 'Server error');
                 }
-            });
-
-            if (!isValid) {
+            } catch (err) {
+                errorMsg.innerText = "✗ Error: " + err.message;
                 errorMsg.style.display = 'block';
                 successMsg.style.display = 'none';
-                return;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Submit Print Order';
             }
-
-            // Show success message
-            successMsg.style.display = 'block';
-            errorMsg.style.display = 'none';
-            
-            // Reset form after 2 seconds
-            setTimeout(() => {
-                form.reset();
-                successMsg.style.display = 'none';
-            }, 2000);
         });
     </script>
 </body>
