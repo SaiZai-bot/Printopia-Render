@@ -57,8 +57,6 @@ const PART_CONFIG = {
   handle: { label: 'Handle', width: 120, height: 260, panelClass: 'rounded-2xl' }
 };
 
-const isTransparentDesignPart = (part) => part === 'front' || part === 'handle';
-
 export default function MugDesignCanvas({
   setCanvasForPart,
   savedDesigns,
@@ -119,9 +117,7 @@ export default function MugDesignCanvas({
       }
 
       const config = PART_CONFIG[part];
-      const backgroundColor = isTransparentDesignPart(part)
-        ? 'rgba(0,0,0,0)'
-        : (partColors?.[part] || '#ffffff');
+      const backgroundColor = partColors?.[part] || '#ffffff';
       const fabricCanvas = new fabric.Canvas(node, {
         width: config.width,
         height: config.height,
@@ -136,9 +132,6 @@ export default function MugDesignCanvas({
       const savedDesign = savedDesigns?.[part];
       if (savedDesign) {
         fabricCanvas.loadFromJSON(savedDesign, () => {
-          if (isTransparentDesignPart(part)) {
-            fabricCanvas.setBackgroundColor('rgba(0,0,0,0)', fabricCanvas.renderAll.bind(fabricCanvas));
-          }
           applyPartClipPath(part, fabricCanvas);
           fabricCanvas.renderAll();
         });
@@ -187,7 +180,7 @@ export default function MugDesignCanvas({
     PARTS.forEach((part) => {
       const canvas = fabricCanvasesRef.current[part];
       const nextColor = partColors?.[part];
-      if (!canvas || isTransparentDesignPart(part) || !nextColor || canvas.backgroundColor === nextColor) {
+      if (!canvas || !nextColor || canvas.backgroundColor === nextColor) {
         return;
       }
 
@@ -255,9 +248,7 @@ export default function MugDesignCanvas({
   const handleClear = () => {
     if (!activeCanvas) return;
 
-    const fill = isTransparentDesignPart(activePart)
-      ? 'rgba(0,0,0,0)'
-      : (partColors?.[activePart] || '#ffffff');
+    const fill = partColors?.[activePart] || '#ffffff';
     activeCanvas.clear();
     activeCanvas.setBackgroundColor(fill, activeCanvas.renderAll.bind(activeCanvas));
     applyPartClipPath(activePart, activeCanvas);

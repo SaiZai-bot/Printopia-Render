@@ -61,10 +61,14 @@ $routes->get('printopia/how-it-works', 'Howitwork::index');
 $routes->get('Printopia/how-it-works', 'Howitwork::index');
 $routes->get('printopia/contact', 'Contact::index');
 $routes->get('Printopia/contact', 'Contact::index');
-$routes->get('custom-prints', 'Index::customPrints');
+
 $routes->get('custom-prints', 'Orders::custom_order');
 $routes->post('orders/submit_custom', 'Orders::submit_custom');
-$routes->get('custom-mugs', 'Index::customMug');
+
+$routes->get('paper-prints', 'Orders::paper_prints');
+$routes->post('orders/submit_custom', 'Orders::submit_custom');
+
+$routes->get('custom-mug', 'Products::customMug');
 $routes->get('custom-mug/purchase-order-form', 'PurchaseOrderForm::index');
 $routes->get('custom-(:segment)/purchase-order-form', 'Orders::purchase_order_form/$1');
 $routes->post('custom-(:segment)/purchase-order-form/submit', 'Orders::submit_custom/$1');

@@ -64,6 +64,6 @@
     <div id="mugdesign"></div>
   
     <?= view('include/foot_view'); ?>
-    <script type="module" src="dist/assets/index-Cny3gqBS.js"></script>
+    <script type="module" src="dist/assets/index-DyN9AXpR.js"></script>
 </body>
 </html>
