@@ -133,7 +133,7 @@
                 </div>
 
                 <div id="account-settings" class="content-section">
-                    <article class="panel"><h2>Account Settings</h2><p>Profile management logic goes here.</p></article>
+                    <?= view('customer_tab/settings_view'); ?>
                 </div>
 
             </section>
@@ -148,15 +148,39 @@
             const sections = document.querySelectorAll('.content .content-section');
             const dashboardGrid = document.querySelector('.dashboard-grid');
 
-            // SECTION SWITCHING
+            // Function to switch sections
+            const switchSection = (sectionId) => {
+                const targetLink = document.querySelector(`.menu a[data-section="${sectionId}"]`);
+                const targetSection = document.getElementById(sectionId);
+
+                if (targetLink && targetSection) {
+                    // Remove active classes from everyone
+                    sections.forEach(s => s.classList.remove('active'));
+                    links.forEach(l => l.classList.remove('active'));
+
+                    // Add active class to target
+                    targetSection.classList.add('active');
+                    targetLink.classList.add('active');
+                }
+            };
+
+            // SECTION SWITCHING via Clicks
             links.forEach(link => {
                 link.addEventListener('click', (e) => {
                     e.preventDefault();
                     const sectionId = link.dataset.section;
-                    sections.forEach(s => s.classList.toggle('active', s.id === sectionId));
-                    links.forEach(l => l.classList.toggle('active', l === link));
+                    switchSection(sectionId);
+                    // Update URL hash without jumping the page
+                    history.pushState(null, null, '#' + sectionId);
                 });
             });
+
+            // --- TAB PERSISTENCE ON LOAD ---
+            // Check if there's a hash in the URL (like #account-settings)
+            const currentHash = window.location.hash.replace('#', '');
+            if (currentHash) {
+                switchSection(currentHash);
+            }
 
             // SIDEBAR TOGGLE
             const applySidebar = (isHidden) => {
