@@ -62,13 +62,11 @@ export default function Studio() {
   return (
     <div className="min-h-screen bg-gray-50 py-10">
       <div className="container mx-auto px-4">
-        {/* Adjusted Grid: Two columns instead of three */}
-        <div className="grid grid-cols-1 lg:grid-cols-[45%_1fr] gap-8 items-start">
-          
+        <div className="grid grid-cols-1 lg:grid-cols-[70%_1fr] gap-8 items-start">
+      
           {/* LEFT COLUMN: Canvas Editor Card */}
           <div className="bg-white rounded-3xl shadow-lg p-8">
             <div className="flex items-start gap-4 mb-6">
-              {/* Back button integrated inside the header */}
               <button
                 onClick={goBack}
                 className="flex text-2xl text-gray-700 hover:text-primary-700 focus:outline-none"
@@ -105,7 +103,7 @@ export default function Studio() {
                 <h2 className="text-2xl font-semibold text-gray-900">3D Preview</h2>
               </div>
               
-              <div className="relative overflow-hidden rounded-3xl border border-gray-200 bg-[#f9f9f9]" style={{ minHeight: '520px' }}>
+              <div className="relative overflow-hidden rounded-3xl border border-gray-200 bg-[#f9f9f9]" style={{ minHeight: '600px' }}>
                 <MugViewer
                   mugColor={partColors.body}
                   canvases={canvases}
@@ -118,7 +116,7 @@ export default function Studio() {
 
             <div className="flex justify-center mt-6"> 
               <button
-                className="w-fit rounded-full bg-red-700 px-10 py-2.5 text-white font-bold text-base shadow-md transition-all hover:bg-red-600 hover:scale-[1.02] active:scale-[0.98]"
+                className="w-fit rounded-full bg-[#6d0e09] hover:bg-[#8b1612] px-10 py-2.5 text-white font-bold text-base shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
                 onClick={handleOrderDesign}
               >
                 Order Design

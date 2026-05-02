@@ -70,11 +70,7 @@ export default function MugDesignCanvas({
 
   const fabricCanvasesRef = useRef({ bottom: null, front: null, handle: null });
   const canvasNodeRefs = useRef({ bottom: null, front: null, handle: null });
-  const fileInputRef = useRef(null);
-
-  const [showBodyColor, setShowBodyColor] = useState(false);
-  const [showColor, setShowColor] = useState(false);
-  const [showShapePicker, setShowShapePicker] = useState(false);
+  const [activeTab, setActiveTab] = useState(null);
 
   const activePart = PARTS.includes(selectedPart) ? selectedPart : 'front';
   const activeCanvas = fabricCanvasesRef.current[activePart];
@@ -221,8 +217,6 @@ export default function MugDesignCanvas({
       activeCanvas.setActiveObject(object);
       activeCanvas.renderAll();
     }
-
-    setShowShapePicker(false);
   };
 
   const addText = () => {
@@ -269,104 +263,116 @@ export default function MugDesignCanvas({
   }, [activePart, partColors]);
 
   return (
-    <div className="flex flex-col w-full">
-      <div className="mb-2 text-sm text-gray-600">
-        Click a canvas area to target that mesh in 3D, then use tools to edit only that part.
+    <div className="flex h-[600px] w-full overflow-hidden rounded-2xl bg-white">
+      <div className="w-20 shrink-0 bg-[#6d0e09] py-6 text-white flex flex-col items-center gap-6">
+        <SidebarButton
+          icon="🎨"
+          label="Colors"
+          active={activeTab === 'color'}
+          onClick={() => setActiveTab(activeTab === 'color' ? null : 'color')}
+        />
+        <SidebarButton
+          icon="T"
+          label="Text"
+          active={false}
+          onClick={() => addText()}
+        />
+        <SidebarButton
+          icon="⬒"
+          label="Shapes"
+          active={activeTab === 'shape'}
+          onClick={() => setActiveTab(activeTab === 'shape' ? null : 'shape')}
+        />
+        <SidebarButton
+          icon="🖼️"
+          label="Upload"
+          active={activeTab === 'upload'}
+          onClick={() => setActiveTab(activeTab === 'upload' ? null : 'upload')}
+        />
+        <div className="mt-auto flex flex-col gap-4">
+          <button onClick={handleClear} className="text-xl opacity-70 hover:opacity-100" title="Clear">🗑️</button>
+          <button onClick={handleSave} className="text-xl opacity-70 hover:opacity-100" title="Save">💾</button>
+        </div>
       </div>
 
-      <div className="flex flex-row w-full gap-4 items-start">
-        <div className="flex flex-col items-center gap-2 py-2 pr-2">
-          <div className="relative">
-            <button
-              className="px-2 h-10 rounded-lg flex items-center justify-center bg-white shadow border text-xs font-semibold"
-              onClick={() => setShowBodyColor(!showBodyColor)}
-            >
-              Body Color
-            </button>
-            {showBodyColor && (
-              <div className="absolute left-24 top-0 bg-white p-2 rounded shadow z-20">
-                <input
-                  type="color"
-                  value={partColors?.body || '#ffffff'}
-                  onChange={(e) => {
-                    const nextColor = e.target.value;
-                    if (setPartColors) {
-                      setPartColors((prev) => ({ ...prev, body: nextColor }));
-                    }
-                  }}
-                />
-              </div>
-            )}
+      {activeTab && (
+        <div className="w-[410px] overflow-y-auto border-r border-gray-200 bg-gray-50 p-4">
+          <div className="mb-6 flex items-center justify-between">
+            <h3 className="text-xs font-bold tracking-wider uppercase text-gray-800">
+              {activeTab === 'color' ? 'Background & Body' : activeTab}
+            </h3>
+            <button onClick={() => setActiveTab(null)} className="text-gray-400 hover:text-gray-600">✕</button>
           </div>
 
-          <div className="relative">
-            <button
-              className="w-10 h-10 rounded-lg flex items-center justify-center bg-white shadow border"
-              onClick={() => setShowColor(!showColor)}
-            >
-              🎨
-            </button>
-            {showColor && (
-              <div className="absolute left-12 top-0 bg-white p-2 rounded shadow z-20">
-                <input
-                  type="color"
-                  value={activePartColor}
-                  onChange={(e) => {
-                    const nextColor = e.target.value;
-                    if (setPartColors) {
-                      setPartColors((prev) => ({ ...prev, [activePart]: nextColor }));
-                    }
-                    if (activeCanvas) {
-                      activeCanvas.setBackgroundColor(nextColor, activeCanvas.renderAll.bind(activeCanvas));
-                    }
-                  }}
-                />
+          {activeTab === 'color' && (
+            <div className="flex flex-col gap-6">
+              <div>
+                <label className="mb-2 block text-xs font-medium text-gray-500">MUG BODY COLOR</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    className="h-12 w-12 cursor-pointer rounded"
+                    value={partColors?.body || '#ffffff'}
+                    onChange={(e) => {
+                      const nextColor = e.target.value;
+                      setPartColors?.((prev) => ({ ...prev, body: nextColor }));
+                    }}
+                  />
+                  <span className="font-mono text-sm text-gray-600">{partColors?.body}</span>
+                </div>
               </div>
-            )}
-          </div>
-
-          <button className="w-10 h-10 rounded-lg bg-white shadow border" onClick={addText}>T</button>
-
-          <div className="relative">
-            <button
-              className="w-10 h-10 rounded-lg bg-white shadow border"
-              onClick={() => setShowShapePicker(!showShapePicker)}
-            >
-              ⬒
-            </button>
-            {showShapePicker && (
-              <div className="absolute left-12 top-0 bg-white p-2 rounded shadow z-20 flex flex-col gap-1">
-                {['rectangle', 'circle', 'triangle', 'star', 'heart'].map((shape) => (
-                  <button
-                    key={shape}
-                    className="text-xs p-1 hover:bg-gray-100 uppercase"
-                    onClick={() => handleAddShape(shape)}
-                  >
-                    {shape}
-                  </button>
-                ))}
+              <hr />
+              <div>
+                <label className="mb-2 block text-xs font-medium text-gray-500">CANVAS BACKGROUND ({activePart.toUpperCase()})</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    className="h-12 w-12 cursor-pointer rounded"
+                    value={activePartColor}
+                    onChange={(e) => {
+                      const nextColor = e.target.value;
+                      setPartColors?.((prev) => ({ ...prev, [activePart]: nextColor }));
+                      activeCanvas?.setBackgroundColor(nextColor, activeCanvas.renderAll.bind(activeCanvas));
+                    }}
+                  />
+                  <span className="font-mono text-sm text-gray-600">{activePartColor}</span>
+                </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          
+          {activeTab === 'shape' && (
+            <div className="grid grid-cols-2 gap-3">
+              {['rectangle', 'circle', 'triangle', 'star', 'heart'].map((shape) => (
+                <button
+                  key={shape}
+                  className="flex flex-col items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white p-3 transition-all hover:border-blue-500 hover:bg-blue-50"
+                  onClick={() => handleAddShape(shape)}
+                >
+                  <div className="h-8 w-8 rounded-sm bg-gray-300" />
+                  <span className="text-[10px] font-bold uppercase text-gray-500">{shape}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
-          <button className="w-10 h-10 rounded-lg bg-white shadow border" onClick={handleClear}>🗑️</button>
-          <button className="w-10 h-10 rounded-lg bg-white shadow border" onClick={handleSave}>💾</button>
+          {activeTab === 'upload' && (
+            <ImageGallery fabricCanvas={activeCanvas} />
+          )}
         </div>
+      )}
 
-        <div className="flex-1 flex flex-col gap-5 items-center overflow-visible">
+      <div className="flex flex-1 flex-col items-center overflow-y-auto bg-gray-100 p-6">
+        <div className="flex w-full max-w-2xl flex-col items-center gap-10">
           {PARTS.map((part) => {
             const config = PART_CONFIG[part];
             const isActive = activePart === part;
 
             return (
-              <div key={part} className="w-full flex flex-col items-center gap-2">
+              <div key={part} className={`flex flex-col items-center gap-3 transition-opacity ${!isActive && 'opacity-40 hover:opacity-60'}`}>
                 <button
-                  className={`text-xs font-semibold px-3 py-1 rounded-full border ${
-                    isActive
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-gray-700 border-gray-200 hover:border-blue-400'
+                  className={`text-xs font-black px-4 py-1.5 rounded-full border shadow-sm tracking-widest uppercase transition-all ${
+                    isActive ? 'bg-blue-600 text-white border-blue-600 scale-110' : 'bg-white text-gray-400 border-gray-200'
                   }`}
                   onClick={() => setSelectedPart?.(part)}
                 >
@@ -374,10 +380,10 @@ export default function MugDesignCanvas({
                 </button>
 
                 <div
-                  className={`border bg-gray-50 overflow-hidden transition-all ${config.panelClass} ${
-                    isActive ? 'ring-2 ring-blue-500 border-blue-500' : 'border-gray-200'
+                  className={`overflow-hidden bg-white shadow-xl transition-all duration-300 ${config.panelClass} ${
+                    isActive ? 'ring-4 ring-blue-500 ring-offset-4' : 'border border-transparent'
                   }`}
-                  style={{ width: config.width, height: config.height, maxWidth: '100%' }}
+                  style={{ width: config.width, height: config.height }}
                   onClick={() => setSelectedPart?.(part)}
                 >
                   <canvas
@@ -391,10 +397,18 @@ export default function MugDesignCanvas({
           })}
         </div>
       </div>
-
-      <div className="mt-4">
-        <ImageGallery fabricCanvas={activeCanvas} />
-      </div>
     </div>
+  );
+}
+
+function SidebarButton({ icon, label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`w-full flex flex-col items-center gap-1 py-2 transition-colors ${active ? 'border-r-4 border-yellow-300 bg-[#8b1612] text-yellow-300' : 'text-gray-200 hover:text-white'}`}
+    >
+      <span className="text-xl">{icon}</span>
+      <span className="text-[10px] font-bold uppercase tracking-tighter">{label}</span>
+    </button>
   );
 }
