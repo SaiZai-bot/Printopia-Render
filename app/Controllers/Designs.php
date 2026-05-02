@@ -16,14 +16,14 @@ class Designs extends Controller
     {
         $db = \Config\Database::connect();
         
-        // Ensure this session key matches your login logic
-        $userName = session()->get('user_name') ?? 'Guest';
+        // Use user_id for a reliable filter
+        $userId = session()->get('user_id');
 
         $data['designs'] = $db->table('gallery_designs')
-                              ->where('customer_name', $userName)
-                              ->orderBy('created_at', 'DESC')
-                              ->get()
-                              ->getResultArray();
+                            ->where('user_id', $userId) // Changed from customer_name
+                            ->orderBy('created_at', 'DESC')
+                            ->get()
+                            ->getResultArray();
 
         return view('customer_tab/my_designs', $data);
     }
@@ -60,20 +60,19 @@ class Designs extends Controller
     public function delete($id)
     {
         $db = \Config\Database::connect();
-        $userName = session()->get('user_name') ?? 'Guest';
+        $userId = session()->get('user_id'); // Get the unique ID
 
-        // 1. Find the design first so we can get the 'public_id'
+        // 1. Find the design using ID and User ID for security
         $design = $db->table('gallery_designs')
                     ->where('id', $id)
-                    ->where('customer_name', $userName)
+                    ->where('user_id', $userId) // Changed from customer_name
                     ->get()
                     ->getRowArray();
 
         if ($design) {
             $publicId = $design['public_id'];
 
-            // 2. Delete from Cloudinary (using a helper or the SDK)
-            // Note: For this to work without the broken SDK, we use a simple API call
+            // 2. Delete from Cloudinary
             $this->deleteFromCloudinary($publicId);
 
             // 3. Delete from Supabase

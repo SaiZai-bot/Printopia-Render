@@ -18,7 +18,7 @@ class Customer extends BaseController
             : (session()->get('user_name') ?? 'Guest');
 
         $designs = $db->table('gallery_designs')
-                    ->where('customer_name', $displayName)
+                    ->where('user_id', $userId)
                     ->orderBy('created_at', 'DESC')
                     ->get()
                     ->getResultArray();
