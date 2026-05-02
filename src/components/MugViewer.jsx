@@ -53,15 +53,11 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   const configureTextureForPart = (texture, partName) => {
     texture.needsUpdate = true
     texture.flipY = true
-    texture.wrapS = THREE.RepeatWrapping
-    texture.wrapT = THREE.ClampToEdgeWrapping
-    texture.repeat.set(-1, 1)
-    texture.offset.set(1, 0)
-    // texture.flipY = false
-    // texture.wrapS = THREE.ClampToEdgeWrapping
-    // texture.wrapT = THREE.ClampToEdgeWrapping
-    // texture.repeat.set(1, 1)
-    // texture.offset.set(0, 0)
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.ClampToEdgeWrapping;
+    texture.offset.x = 1.5;
+    texture.offset.y = -0.25;
+    texture.repeat.set(-1, 1);
   }
 
   const resetPartMaterials = () => {
