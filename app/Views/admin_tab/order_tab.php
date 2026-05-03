@@ -592,4 +592,4 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     // ...rest of the admin tab JS logic, but use the fetched 'orders' array instead of the static one...
     // (You can keep the rest of the code as is, just remove the static orders array and use the fetched one)
-})();
+})();</script>
