@@ -11,7 +11,10 @@ class Gallery extends BaseController
 
     public function delete_folder()
     {
-        $folder = service('request')->getPost('folder');
+        $folder = urldecode(service('request')->getPost('folder'));
+        $folder = trim($folder, '/');
+        log_message('error', 'FOLDER RECEIVED: ' . $folder);
+
         if (!$folder) {
             return $this->response->setJSON([
                 'status' => 'error',
@@ -71,7 +74,7 @@ class Gallery extends BaseController
         }
 
         // Delete from database
-        $builder->like('public_id', $folder . '/', 'after')->delete();
+        $builder->like('public_id', $folder, 'after')->delete();
 
         if (count($errors) === 0) {
             return $this->response->setJSON([
