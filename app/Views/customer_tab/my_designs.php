@@ -84,7 +84,8 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
         <div>
             <h3 style="color: #1a2b5f; font-weight: 700; margin: 0;">My Designs</h3>
-            <p style="font-size: 0.8rem; color: #64748b;">Gallery for <?= esc(session()->get('user_name') ?? 'Guest') ?></p>
+            <!-- Using the name from the $username variable passed from the controller -->
+            <p style="font-size: 0.8rem; color: #64748b;">Gallery for <?= esc($username) ?></p>
         </div>
         <button id="uploadBtn" onclick="uploadDesign()" 
                 style="background: #1a2b5f; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
@@ -93,6 +94,7 @@
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px;">
+        <!-- Upload Placeholder -->
         <div onclick="uploadDesign()" 
             style="border: 2px dashed #cbd5e1; border-radius: 12px; aspect-ratio: 1/1; display: grid; place-items: center; color: #94a3b8; cursor: pointer; background: #f8fafc;">
             <div style="text-align: center;">
@@ -106,6 +108,7 @@
                 <div class="design-card">
                     <button class="delete-btn" onclick="openDeleteModal(<?= $design['id'] ?>)" title="Delete Design">×</button>                    
                     <div class="image-container">
+                        <!-- Cloudinary handles the image_url -->
                         <img src="<?= $design['image_url'] ?>" alt="Design" loading="lazy">
                     </div>
                     <div style="padding: 12px;">

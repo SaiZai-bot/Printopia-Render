@@ -64,10 +64,7 @@ $routes->get('Printopia/contact', 'Contact::index');
 
 $routes->get('custom-prints', 'Orders::custom_order');
 $routes->post('orders/submit_custom', 'Orders::submit_custom');
-
-$routes->get('paper-prints', 'Orders::paper_prints');
-$routes->post('orders/submit_custom', 'Orders::submit_custom');
-
+$routes->post('orders/submit_custom/(:any)', 'Orders::submit_custom/$1');
 $routes->get('custom-mug', 'Products::customMug');
 $routes->get('custom-mug/purchase-order-form', 'PurchaseOrderForm::index');
 $routes->get('custom-(:segment)/purchase-order-form', 'Orders::purchase_order_form/$1');
@@ -179,6 +176,7 @@ $routes->group('customer', function($routes) {
     $routes->get('/', 'Customer::index'); // This makes /customer work
     $routes->get('dashboard', 'Customer::index'); // This makes /customer/dashboard work
     $routes->get('my-designs', 'Designs::index');
+    $routes->post('update_settings', 'Customer::update_settings');
 });
 
 // Logic routes for the Designs controller
