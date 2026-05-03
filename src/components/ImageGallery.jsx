@@ -8,23 +8,55 @@ export default function ImageGallery({ fabricCanvas }) {
   const [images, setImages] = useState([])
   const [selectedImage, setSelectedImage] = useState(null)
   const [analyzingImage, setAnalyzingImage] = useState(null)
+  const [galleryLoaded, setGalleryLoaded] = useState(false)
 
   // Load images from localStorage on mount
   useEffect(() => {
     const savedImages = localStorage.getItem('uploadedImages')
     if (savedImages) {
       try {
-        setImages(JSON.parse(savedImages))
+        const parsedImages = JSON.parse(savedImages)
+        setImages(Array.isArray(parsedImages) ? parsedImages : [])
       } catch (error) {
         console.error('Failed to load images:', error)
       }
+    }
+    setGalleryLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    const handleGeneratedImage = (event) => {
+      const image = event.detail
+      if (!image?.id || !image?.dataUrl) {
+        return
+      }
+
+      setImages(prev => {
+        if (prev.some(item => item.id === image.id)) {
+          return prev
+        }
+
+        return [image, ...prev]
+      })
+      setSelectedImage(image)
+      setAnalyzingImage(image)
+    }
+
+    window.addEventListener('printopia:image-generated', handleGeneratedImage)
+
+    return () => {
+      window.removeEventListener('printopia:image-generated', handleGeneratedImage)
     }
   }, [])
 
   // Save images to localStorage whenever they change
   useEffect(() => {
+    if (!galleryLoaded) {
+      return
+    }
+
     localStorage.setItem('uploadedImages', JSON.stringify(images))
-  }, [images])
+  }, [galleryLoaded, images])
 
   useEffect(() => {
     if (!selectedImage && images.length > 0) {

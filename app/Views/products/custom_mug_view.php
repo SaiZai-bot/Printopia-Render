@@ -1,15 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Custom Mug Order - Printopia</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-     <link rel="stylesheet" crossorigin href="dist/assets/index-DFFaWjdd.css">
+<?php
+$viteManifestPath = ROOTPATH . 'dist/.vite/manifest.json';
+$viteEntry = null;
+
+if (is_file($viteManifestPath)) {
+    $manifest = json_decode(file_get_contents($viteManifestPath), true);
+    $viteEntry = $manifest['src/main.jsx'] ?? $manifest['index.html'] ?? null;
+}
+
+if (!$viteEntry) {
+    $distIndex = ROOTPATH . 'dist/index.html';
+    $distHtml = is_file($distIndex) ? file_get_contents($distIndex) : '';
+    preg_match('/<script[^>]+src="\/printopia\/([^"]+)"/', $distHtml, $scriptMatch);
+    preg_match('/<link[^>]+href="\/printopia\/([^"]+)"/', $distHtml, $styleMatch);
+
+    $viteEntry = [
+        'file' => $scriptMatch[1] ?? null,
+        'css' => isset($styleMatch[1]) ? [$styleMatch[1]] : [],
+    ];
+}
+?>
+<?= view('include/head_view', ['title' => $title]); ?>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <?php foreach (($viteEntry['css'] ?? []) as $cssFile): ?>
+        <link rel="stylesheet" crossorigin href="<?= base_url('dist/' . ltrim($cssFile, '/')); ?>">
+    <?php endforeach; ?>
     <style>
         :root {
             --brand-gold: #e7a821;
@@ -56,14 +71,11 @@
             margin: 0 auto;
         }
     </style>
-</head>
-<body>
-    <?= view('include/head_view', ['title' => $title]); ?>
     <?= view('include/nav_view', ['activePage' => 'products']); ?>
 
     <div id="mugdesign"></div>
   
+    <?php if (!empty($viteEntry['file'])): ?>
+        <script type="module" src="<?= base_url('dist/' . ltrim($viteEntry['file'], '/')); ?>"></script>
+    <?php endif; ?>
     <?= view('include/foot_view'); ?>
-    <script type="module" src="dist/assets/index-BK2ADFRR.js"></script>
-</body>
-</html>

@@ -205,8 +205,14 @@ $routes->post('admin/send_admin_reply', 'Admin::send_admin_reply');
 $routes->post('admin/delete_conversation/(:any)', 'Admin::delete_conversation/$1');
 $routes->post('admin/mark_all_as_read', 'Admin::mark_all_as_read');
 
+// AI Image Generation API
+$routes->post('api/ai-image', 'AiImage::generate');
+$routes->post('printopia/api/ai-image', 'AiImage::generate');
+$routes->post('Printopia/api/ai-image', 'AiImage::generate');
+
 // FOR TEST
 $routes->get('/test', 'Test::index');
 $routes->get('/hash', 'Test::hashing');
 $routes->get('/testdb', 'Test::testDb');
 $routes->get('/getTable', 'Test::getTable');
+

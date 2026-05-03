@@ -108,6 +108,8 @@ class Filters extends BaseFilters
                 'designs/upload',
                 'designs/delete/*',
                 'api/*',
+                'printopia/api/*',
+                'Printopia/api/*',
                 'chat/send',
                 'admin/send_admin_reply',
             ]

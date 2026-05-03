@@ -368,7 +368,10 @@ export default function MugDesignCanvas({
             <ImageGallery fabricCanvas={activeCanvas} />
           )}
           {activeTab === 'ai' && (
-            <AIImageGenerator fabricCanvas={activeCanvas} />
+            <AIImageGenerator
+              fabricCanvas={activeCanvas}
+              onImageGenerated={() => setActiveTab('upload')}
+            />
           )}
         </div>
       )}
