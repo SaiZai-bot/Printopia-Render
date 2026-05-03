@@ -31,11 +31,15 @@ class AiImage extends ResourceController
     
     private function generateFromPollinations($prompt)
     {
-        // Use Cloudflare Workers AI
-        $accountId = 'e87125bcc0a49afce0bd204516127997';
-        $apiToken = 'cfut_L68oU2BQ14DJSP7fa9WYNos0VRZmQfMUAHaEBPFW71af3ed6';
-        $model = '@cf/stabilityai/stable-diffusion-xl-base-1.0';
+        // Use Cloudflare Workers AI with environment variables
+        $accountId = env('CLOUDFLARE_ACCOUNT_ID') ?? getenv('CLOUDFLARE_ACCOUNT_ID');
+        $apiToken = env('CLOUDFLARE_API_TOKEN') ?? getenv('CLOUDFLARE_API_TOKEN');
         
+        if (!$accountId || !$apiToken) {
+            return $this->response->setStatusCode(500)->setJSON(['error' => 'Cloudflare credentials not configured']);
+        }
+        
+        $model = '@cf/stabilityai/stable-diffusion-xl-base-1.0';
         $url = "https://api.cloudflare.com/client/v4/accounts/{$accountId}/ai/run/{$model}";
         
         $ch = curl_init($url);
