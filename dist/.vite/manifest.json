@@ -1,0 +1,58 @@
+{
+  "_coco-ssd.es2017.esm.min-BwMvCTvp.js": {
+    "file": "assets/coco-ssd.es2017.esm.min-BwMvCTvp.js",
+    "name": "coco-ssd.es2017.esm.min",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_graph_model-DTJXfe_g.js",
+      "_version-BCijeNz7.js"
+    ]
+  },
+  "_graph_model-DTJXfe_g.js": {
+    "file": "assets/graph_model-DTJXfe_g.js",
+    "name": "graph_model",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_version-BCijeNz7.js": {
+    "file": "assets/version-BCijeNz7.js",
+    "name": "version"
+  },
+  "index.html": {
+    "file": "assets/index-B-mdVAo8.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/@tensorflow/tfjs/dist/index.js",
+      "node_modules/@tensorflow-models/mobilenet/dist/mobilenet.esm.js",
+      "_coco-ssd.es2017.esm.min-BwMvCTvp.js"
+    ],
+    "css": [
+      "assets/index-0_JEusVr.css"
+    ]
+  },
+  "node_modules/@tensorflow-models/mobilenet/dist/mobilenet.esm.js": {
+    "file": "assets/mobilenet.esm-Cr7Ti5_X.js",
+    "name": "mobilenet.esm",
+    "src": "node_modules/@tensorflow-models/mobilenet/dist/mobilenet.esm.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_graph_model-DTJXfe_g.js",
+      "index.html"
+    ]
+  },
+  "node_modules/@tensorflow/tfjs/dist/index.js": {
+    "file": "assets/index-BFEuQwN1.js",
+    "name": "index",
+    "src": "node_modules/@tensorflow/tfjs/dist/index.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_graph_model-DTJXfe_g.js",
+      "_version-BCijeNz7.js",
+      "index.html"
+    ]
+  }
+}

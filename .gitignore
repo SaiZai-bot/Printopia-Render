@@ -1,3 +1,6 @@
 /app/Config/firebase-service-account.json
 /app/Controllers/test.php
 node_modules
+/.env
+/test_cf.js
+/writable/session/ci_session*
