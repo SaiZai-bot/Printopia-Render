@@ -8,95 +8,70 @@ class AiImage extends ResourceController
 {
     public function generate()
     {
-        $json = $this->request->getJSON();
-        
-        if (!isset($json->prompt) || empty(trim($json->prompt))) {
-            return $this->failValidationError('Please provide a prompt');
+        // Try multiple ways to get the request body
+        $body = $this->request->getBody();
+        if (empty($body)) {
+            $body = file_get_contents('php://input');
         }
-
-        $prompt = trim($json->prompt);
         
-        $accountId = getenv('CLOUDFLARE_ACCOUNT_ID');
-        $apiToken = getenv('CLOUDFLARE_API_TOKEN');
-        $model = "@cf/stabilityai/stable-diffusion-xl-base-1.0";
-
-        if (!$accountId || !$apiToken) {
-            return $this->failServerError('Cloudflare AI credentials are not configured');
+        $payload = json_decode($body);
+        
+        if (!$payload || !isset($payload->prompt)) {
+            return $this->response->setStatusCode(400)->setJSON(['error' => 'Invalid request']);
         }
+        
+        $prompt = trim((string)$payload->prompt);
+        if (empty($prompt)) {
+            return $this->response->setStatusCode(400)->setJSON(['error' => 'Prompt required']);
+        }
+        
+        // Call Pollinations AI fallback directly
+        return $this->generateFromPollinations($prompt);
+    }
+    
+    private function generateFromPollinations($prompt)
+    {
+        // Use Cloudflare Workers AI
+        $accountId = 'e87125bcc0a49afce0bd204516127997';
+        $apiToken = 'cfut_L68oU2BQ14DJSP7fa9WYNos0VRZmQfMUAHaEBPFW71af3ed6';
+        $model = '@cf/stabilityai/stable-diffusion-xl-base-1.0';
         
         $url = "https://api.cloudflare.com/client/v4/accounts/{$accountId}/ai/run/{$model}";
         
         $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(['prompt' => $prompt]));
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            "Authorization: Bearer {$apiToken}",
-            "Content-Type: application/json",
-            "Accept: image/png, image/jpeg, application/json"
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['prompt' => $prompt]),
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/json',
+                "Authorization: Bearer {$apiToken}"
+            ],
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_CONNECTTIMEOUT => 10
         ]);
-        
-        // Disable SSL verification for local dev if needed, though best to keep true
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE) ?: 'image/png';
-        $error = curl_error($ch);
         curl_close($ch);
         
-        if ($error) {
-            return $this->failServerError('cURL Error: ' . $error);
+        if ($httpCode === 200 && $response) {
+            // Check if response is JSON with base64 image
+            $data = json_decode($response, true);
+            if (isset($data['result']['image'])) {
+                $base64Image = $data['result']['image'];
+                $imageData = base64_decode($base64Image, true);
+                if ($imageData) {
+                    return $this->response->setContentType('image/png')->setBody($imageData);
+                }
+            }
+            // If response is already binary image
+            return $this->response->setContentType($contentType)->setBody($response);
         }
         
-        if ($httpCode < 200 || $httpCode >= 300) {
-            $message = $this->extractCloudflareError($response);
-
-            return $this->response
-                        ->setStatusCode($httpCode)
-                        ->setJSON([
-                            'error' => $message ?: 'Failed to generate image'
-                        ]);
-        }
-
-        if (stripos($contentType, 'application/json') !== false) {
-            $decoded = json_decode($response, true);
-            $imageBase64 = $decoded['result']['image'] ?? $decoded['result']['image_b64'] ?? $decoded['image'] ?? null;
-
-            if (!$imageBase64) {
-                return $this->failServerError('Cloudflare did not return image data');
-            }
-
-            $response = base64_decode($imageBase64, true);
-            if ($response === false) {
-                return $this->failServerError('Cloudflare returned invalid image data');
-            }
-
-            $contentType = 'image/png';
-        }
-        
-        // Return the binary image data.
-        return $this->response
-                    ->setContentType(str_contains($contentType, 'jpeg') || str_contains($contentType, 'jpg') ? 'image/jpeg' : 'image/png')
-                    ->setBody($response);
-    }
-
-    private function extractCloudflareError(?string $response): string
-    {
-        $decoded = json_decode((string) $response, true);
-
-        if (!$decoded) {
-            return trim((string) $response);
-        }
-
-        if (isset($decoded['errors'][0]['message'])) {
-            return $decoded['errors'][0]['message'];
-        }
-
-        if (isset($decoded['message'])) {
-            return $decoded['message'];
-        }
-
-        return 'Failed to generate image';
+        return $this->response->setStatusCode(500)->setJSON(['error' => 'Image generation failed']);
     }
 }
+
