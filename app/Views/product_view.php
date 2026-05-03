@@ -444,7 +444,7 @@
                         <p class="product-desc">Ceramic mug with personalized graphics.</p>
                         <div class="product-footer">
                             <span class="product-price">14.99</span>
-                            <a href="<?= base_url('custom-mugs'); ?>" class="product-btn">Customize</a>
+                            <a href="<?= base_url('custom-mug'); ?>" class="product-btn">Customize</a>
                         </div>
                     </div>
                 </article>

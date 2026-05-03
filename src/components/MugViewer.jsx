@@ -53,15 +53,11 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   const configureTextureForPart = (texture, partName) => {
     texture.needsUpdate = true
     texture.flipY = true
-    texture.wrapS = THREE.RepeatWrapping
-    texture.wrapT = THREE.ClampToEdgeWrapping
-    texture.repeat.set(-1, 1)
-    texture.offset.set(1, 0)
-    // texture.flipY = false
-    // texture.wrapS = THREE.ClampToEdgeWrapping
-    // texture.wrapT = THREE.ClampToEdgeWrapping
-    // texture.repeat.set(1, 1)
-    // texture.offset.set(0, 0)
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.ClampToEdgeWrapping;
+    texture.offset.x = 1.5;
+    texture.offset.y = -0.25;
+    texture.repeat.set(-1, 1);
   }
 
   const resetPartMaterials = () => {
@@ -121,10 +117,12 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
       materialSet.forEach((material) => {
         if (!material) return;
         material.map = texture;
-        material.color?.set(partColors?.[partName] || '#ffffff');
-        material.transparent = false;
+        material.color.set(texture ? '#ffffff' : (partColors?.[partName] || '#ffffff'));
+        material.metalness = 0.0; 
+        material.roughness = 0.3;
+        material.transparent = true; 
         material.opacity = 1;
-        material.alphaTest = 0;
+        material.alphaTest = 0.05;
         material.depthWrite = true;
         material.needsUpdate = true;
         // Debug log
@@ -220,6 +218,7 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
         const mug = gltf.scene
         mug.scale.set(2, 2, 2)
         mug.position.set(0, 0, 0)
+        mug.rotation.y = Math.PI / 2;
         scene.add(mug)
         mugRef.current = mug
         mugLoadedRef.current = true
@@ -246,7 +245,15 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
      
           if (false) {} else {
             const sourceMaterials = Array.isArray(child.material) ? child.material : [child.material]
-            const clonedMaterials = sourceMaterials.map((material) => material?.clone?.() || material)
+            const clonedMaterials = sourceMaterials.map((material) => {
+            const cloned = material?.clone?.() || material;
+            if (cloned) {
+              cloned.metalness = 0.0; // Ceramic is not metal
+              cloned.roughness = 0.4; // Gives it a nice smooth finish
+              cloned.emissiveIntensity = 0.5; // Optional: helps brighten the material in shadows
+            }
+            return cloned;
+            })
 
             child.material = Array.isArray(child.material) ? clonedMaterials : clonedMaterials[0]
 
@@ -280,6 +287,8 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
                 registerBodyColorMaterial(material)
                 material.color?.set(partColors?.body || mugColor || '#ffffff')
                 material.map = null
+                material.metalness = 0.0; 
+                material.roughness = 0.3;
                 material.needsUpdate = true
                 return
               }
@@ -288,6 +297,8 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
               if (resolvedPart === 'body') {
                 material.color?.set(partColors?.body || mugColor || '#ffffff')
                 material.map = null
+                material.metalness = 0.0;
+                material.roughness = 0.3;
               }
               material.needsUpdate = true
             })

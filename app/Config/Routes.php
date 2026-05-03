@@ -61,10 +61,11 @@ $routes->get('printopia/how-it-works', 'Howitwork::index');
 $routes->get('Printopia/how-it-works', 'Howitwork::index');
 $routes->get('printopia/contact', 'Contact::index');
 $routes->get('Printopia/contact', 'Contact::index');
-$routes->get('custom-prints', 'Index::customPrints');
+
 $routes->get('custom-prints', 'Orders::custom_order');
 $routes->post('orders/submit_custom', 'Orders::submit_custom');
-$routes->get('custom-mugs', 'Index::customMug');
+$routes->post('orders/submit_custom/(:any)', 'Orders::submit_custom/$1');
+$routes->get('custom-mug', 'Products::customMug');
 $routes->get('custom-mug/purchase-order-form', 'PurchaseOrderForm::index');
 $routes->get('custom-(:segment)/purchase-order-form', 'Orders::purchase_order_form/$1');
 $routes->post('custom-(:segment)/purchase-order-form/submit', 'Orders::submit_custom/$1');
@@ -175,6 +176,7 @@ $routes->group('customer', function($routes) {
     $routes->get('/', 'Customer::index'); // This makes /customer work
     $routes->get('dashboard', 'Customer::index'); // This makes /customer/dashboard work
     $routes->get('my-designs', 'Designs::index');
+    $routes->post('update_settings', 'Customer::update_settings');
 });
 
 // Logic routes for the Designs controller
