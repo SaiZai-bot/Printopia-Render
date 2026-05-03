@@ -363,8 +363,13 @@ function bindTabLoadingIndicators() {
         }
 
         tabButton.dataset.loadingBound = 'true';
-        tabButton.addEventListener('click', () => {
+        tabButton.addEventListener('click', async () => {
             setViewLoading(true, config.label);
+            
+            // Load full card data on demand if not already loaded
+            if (currentBoardLists.length > 0 && !currentBoardLists[0].cards?.length) {
+                await loadFullBoardData();
+            }
         });
         tabButton.addEventListener('shown.bs.tab', () => {
             requestAnimationFrame(() => {
@@ -511,14 +516,17 @@ function emitBoardSummary(lists) {
 
     let total = 0;
     (lists || []).forEach((list) => {
+        // Use either loaded cards or the card count from Trello API
         const cards = list.cards || [];
-        if (!cards.length) {
+        const cardCount = cards.length || list.cardCount || 0;
+        
+        if (cardCount === 0) {
             return;
         }
 
         const mappedStatus = mapListNameToDashboardStatus(list.name);
-        summary[mappedStatus] += cards.length;
-        total += cards.length;
+        summary[mappedStatus] += cardCount;
+        total += cardCount;
     });
 
     const percentages = Object.fromEntries(
@@ -1138,7 +1146,12 @@ async function loadBoards(boards = null) {
         // Load first board by default
         if (boardList.length > 0) {
             console.log('Loading first board:', boardList[0].name);
-            await selectBoard(boardList[0].id, boardList[0].name);
+            // For dashboard/summary mode, load lightweight summary only
+            if (EMBED_VIEW_MODE === 'summary' || (window.parent && window.parent !== window && EMBED_VIEW_MODE === 'all')) {
+                await loadBoardSummaryOnly(boardList[0].id, boardList[0].name);
+            } else {
+                await selectBoard(boardList[0].id, boardList[0].name);
+            }
         }
     } catch (error) {
         console.error('Error loading boards:', error);
@@ -1172,6 +1185,91 @@ async function deleteBoard(boardId, boardName) {
     } catch (error) {
         console.error('Error deleting board:', error);
         alert('Error deleting board: ' + error.message);
+    }
+}
+
+
+// Load only board summary without full card details - optimized for dashboard
+async function loadBoardSummaryOnly(boardId, boardName) {
+    currentBoardId = boardId;
+    
+    try {
+        console.log('[SUMMARY] Loading summary for board:', boardName);
+        
+        // Load lists with minimal card info - just ID and name to count by list
+        const lists = await trelloAPI(`/boards/${boardId}/lists?cards=open&card_fields=name,idList`);
+        
+        if (!lists) {
+            console.error('[SUMMARY] No lists returned for board:', boardId);
+            return;
+        }
+        
+        console.log('[SUMMARY] Lists loaded:', lists.length);
+        
+        // Immediately emit summary to parent with card counts
+        emitBoardSummary(lists);
+        
+        // Store minimal board data for later use if user opens a tab
+        currentBoardLists = lists.map(list => ({ 
+            ...list, 
+            cards: list.cards || []  // Keep the lightweight cards for counting
+        }));
+        
+        console.log('[SUMMARY] Summary emitted to parent. Full card details will load on demand.');
+    } catch (error) {
+        console.error('[SUMMARY] Error loading board summary:', error);
+    }
+}
+
+// Load full board data (cards) on demand when tabs are opened
+async function loadFullBoardData() {
+    if (!currentBoardId) return;
+    
+    // Check if we already have full card data
+    if (currentBoardLists.length > 0 && currentBoardLists[0].cards?.length > 0 && currentBoardLists[0].cards[0].checklists) {
+        console.log('[ONDEMAND] Full card data already loaded');
+        return;
+    }
+    
+    try {
+        console.log('[ONDEMAND] Loading full card data for board:', currentBoardId);
+        
+        // Load all board cards with full details
+        const boardCards = await trelloAPI(`/boards/${currentBoardId}/cards?fields=name,due,idList,idMembers,desc&members=true&member_fields=fullName,username&checklists=all`);
+        
+        if (!Array.isArray(boardCards)) {
+            console.warn('[ONDEMAND] Board-level cards endpoint failed, falling back to list-level card loading.');
+            const cardsResults = await Promise.all(
+                currentBoardLists.map(list => trelloAPI(`/lists/${list.id}/cards?fields=name,due,idList,idMembers,desc&members=true&member_fields=fullName,username&checklists=all`))
+            );
+
+            currentBoardLists.forEach((list, index) => {
+                const cards = (cardsResults[index] || []).map((card) => ({
+                    ...card,
+                    checklists: Array.isArray(card.checklists) ? card.checklists : []
+                }));
+                list.cards = cards;
+            });
+        } else {
+            // Group cards by list
+            const cardsByListId = new Map();
+            boardCards.forEach((card) => {
+                card.checklists = Array.isArray(card.checklists) ? card.checklists : [];
+                const bucket = cardsByListId.get(card.idList) || [];
+                bucket.push(card);
+                cardsByListId.set(card.idList, bucket);
+            });
+            
+            currentBoardLists.forEach((list) => {
+                list.cards = cardsByListId.get(list.id) || [];
+            });
+        }
+        
+        console.log('[ONDEMAND] Full card data loaded. Refreshing board views...');
+        initializeFilterMenus(currentBoardLists);
+        refreshBoardViewsWithFilters();
+    } catch (error) {
+        console.error('[ONDEMAND] Error loading board data:', error);
     }
 }
 
@@ -3345,7 +3443,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupTablePaginationControls();
     bindTabLoadingIndicators();
     await loadChecklistCheckedByState();
-    await loadCalendarNotesState();
+    
+    // Load calendar notes async but don't block dashboard - only wait if in calendar mode
+    const calendarNotesPromise = loadCalendarNotesState();
+    if (EMBED_VIEW_MODE === 'calendar') {
+        await calendarNotesPromise;
+    }
+    
     // start realtime updates so DB changes reflect immediately in UI
     subscribeCalendarRealtime();
     const addCalendarNoteBtn = document.querySelector('#addCalendarNoteBtn');

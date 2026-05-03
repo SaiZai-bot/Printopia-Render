@@ -461,10 +461,36 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             return `Checked by: ${info.name} - ${timestamp}`;
         }
 
+        function getChecklistAssigneeName(itemName) {
+            const raw = String(itemName || '').trim();
+            if (!raw) {
+                return '';
+            }
+
+            const match = raw.match(/\s(?:->|=>|:|\u2014|\u2013|-)+\s(.+)$/);
+            if (!match || !match[1]) {
+                return '';
+            }
+
+            return String(match[1]).split(',')[0].trim();
+        }
+
         function resolveCheckedByDisplayName(itemName, info) {
             const storedName = String(info?.name || '').trim();
+            // If it's a specific name (not "admin" or "employee"), return it
             if (storedName && !/^(admin|employee)$/i.test(storedName)) {
                 return storedName;
+            }
+
+            // Try to get the assignee name from the item name
+            const assigneeName = getChecklistAssigneeName(itemName);
+            if (assigneeName) {
+                return assigneeName;
+            }
+
+            // Fall back to selected employee or the generic "Admin"
+            if (storedName && /^admin$/i.test(storedName)) {
+                return 'Admin';
             }
 
             return state.selectedEmployee || CURRENT_EMPLOYEE_NAME || storedName;
@@ -1135,12 +1161,18 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                 const container = document.getElementById(containerId);
                 if (!container) return;
 
-                container.addEventListener('click', function (event) {
+                container.addEventListener('click', async function (event) {
                     const button = event.target.closest('button[data-card-id]');
                     if (!button) return;
                     const cardId = button.dataset.cardId;
                     const task = state.tasks.find(function (item) { return item.cardId === cardId; });
                     if (task) {
+                        // Ensure checklist checked-by data is loaded from Supabase before rendering
+                        try {
+                            await loadChecklistCheckedByState();
+                        } catch (e) {
+                            console.warn('Failed to load checklist state before modal render:', e);
+                        }
                         renderEmployeeTaskModal(task);
                     }
                 });
