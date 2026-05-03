@@ -181,8 +181,8 @@ export default function ImageGallery({ fabricCanvas }) {
       </div>
 
       {/* Upload Button */}
-      <label className="btn-primary w-full flex items-center justify-center cursor-pointer mb-4">
-        <Upload className="w-4 h-4 mr-2" />
+      <label className="w-full bg-[#6d0e09] hover:bg-[#8b1612] text-white py-3 rounded-lg font-bold transition-all flex items-center justify-center cursor-pointer mb-4 shadow-md group">
+        <Upload className="w-4 h-4 mr-2 group-hover:scale-110 transition-transform" />
         Upload New Image
         <input
           type="file"
@@ -307,14 +307,15 @@ export default function ImageGallery({ fabricCanvas }) {
               <div className="space-y-2">
                 <button
                   onClick={() => addImageToCanvas(selectedImage)}
-                  className="btn-primary w-full text-sm flex items-center justify-center bg-indigo-600 hover:bg-indigo-700"
+                  className="w-full text-sm font-bold flex items-center justify-center bg-[#6d0e09] hover:bg-[#8b1612] text-white py-2 rounded-lg transition-colors shadow-sm"
                 >
                   <Plus className="w-4 h-4 mr-1" />
                   Add to Canvas
                 </button>
+
                 <button
                   onClick={() => setAnalyzingImage(selectedImage)}
-                  className="btn-secondary w-full text-sm flex items-center justify-center bg-purple-600 text-white hover:bg-purple-700 border-purple-600"
+                  className="w-full text-sm font-bold flex items-center justify-center bg-[#8b1612] hover:bg-[#6d0e09] text-white py-2 rounded-lg transition-colors shadow-sm"
                 >
                   <Brain className="w-4 h-4 mr-1" />
                   AI Analysis

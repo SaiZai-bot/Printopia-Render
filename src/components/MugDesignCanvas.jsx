@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fabric } from 'fabric';
 import ImageGallery from './ImageGallery';
+import AIImageGenerator from './AIImageGenerator';
 
 let fabricTextBaselinePatched = false;
 let canvasTextBaselinePatched = false;
@@ -289,6 +290,13 @@ export default function MugDesignCanvas({
           active={activeTab === 'upload'}
           onClick={() => setActiveTab(activeTab === 'upload' ? null : 'upload')}
         />
+        <SidebarButton
+          icon="✨"
+          label="AI Gen"
+          active={activeTab === 'ai'}
+          onClick={() => setActiveTab(activeTab === 'ai' ? null : 'ai')}
+        />
+
         <div className="mt-auto flex flex-col gap-4">
           <button onClick={handleClear} className="text-xl opacity-70 hover:opacity-100" title="Clear">🗑️</button>
           <button onClick={handleSave} className="text-xl opacity-70 hover:opacity-100" title="Save">💾</button>
@@ -359,6 +367,9 @@ export default function MugDesignCanvas({
           {activeTab === 'upload' && (
             <ImageGallery fabricCanvas={activeCanvas} />
           )}
+          {activeTab === 'ai' && (
+            <AIImageGenerator fabricCanvas={activeCanvas} />
+          )}
         </div>
       )}
 
@@ -372,7 +383,7 @@ export default function MugDesignCanvas({
               <div key={part} className={`flex flex-col items-center gap-3 transition-opacity ${!isActive && 'opacity-40 hover:opacity-60'}`}>
                 <button
                   className={`text-xs font-black px-4 py-1.5 rounded-full border shadow-sm tracking-widest uppercase transition-all ${
-                    isActive ? 'bg-blue-600 text-white border-blue-600 scale-110' : 'bg-white text-gray-400 border-gray-200'
+                    isActive ? 'bg-[#6d0e09] text-white border-[#6d0e09]' : 'bg-white text-gray-400'
                   }`}
                   onClick={() => setSelectedPart?.(part)}
                 >
