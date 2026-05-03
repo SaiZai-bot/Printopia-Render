@@ -284,13 +284,13 @@ class Gallery extends BaseController
 
         foreach ($items as $item) {
             $insertData[] = [
-                'user_id'       => 24, // Use the actual ID for the Admin/User
+                'user_id'       => $resolvedUserId, // Use the actual ID for the Admin/User
                 'filename'      => $item['filename'] ?? 'Untitled',
                 'image_url'     => $item['image_url'],
                 'public_id'     => $item['public_id'],
                 'format'        => $item['format'] ?? 'jpg',
                 'bytes'         => $item['bytes'] ?? 0,
-                'customer_name' => 'Admin Upload'
+                'customer_name' => session()->get('name') ?? 'Customer'
             ];
         }
 

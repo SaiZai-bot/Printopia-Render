@@ -140,7 +140,6 @@
             </div>
         </div>
     </div>
-
 </article>
 
 <script src="https://upload-widget.cloudinary.com/global/all.js" type="text/javascript"></script>
@@ -151,17 +150,30 @@
 
     // Now this function calls the Cloudinary Browse window directly
     function uploadDesign() {
+        const userId = <?= session()->get('user_id') ?>;
+        const customerName = "<?= session()->get('user_name') ?>"; // ✅ correct key
+
+        const safeName = customerName
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, '')
+            .replace(/\s+/g, '_');
+
+        const customerFolder = `customers/${safeName}_${userId}/designs`;
+
+        console.log("UPLOAD FOLDER:", customerFolder); // 🔍 DEBUG
+
         var myWidget = cloudinary.createUploadWidget({
             cloudName: 'dik33xzef', 
-            uploadPreset: 'ml_default', // Matches your settings in image_142073.png
-            folder: 'customer_uploads',
-            multiple: false, // Prevents accidental double uploads
+            uploadPreset: 'ml_default',
+            folder: customerFolder,
+            multiple: false,
             clientAllowedFormats: ["png", "jpg", "jpeg"] 
         }, (error, result) => { 
             if (!error && result && result.event === "success") { 
                 saveToSupabase(result.info);
             }
         });
+
         myWidget.open();
     }
 
