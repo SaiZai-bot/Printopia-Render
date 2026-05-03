@@ -45,19 +45,47 @@ export default function AIImageGenerator({ fabricCanvas, onImageGenerated }) {
         throw new Error(message || `Failed to generate image (${response.status})`);
       }
 
-      const blob = await response.blob();
-      if (!blob.type.startsWith('image/')) {
-        throw new Error('The server did not return an image');
+      const contentType = response.headers.get('content-type') || '';
+      let imageUrl;
+      let dataUrl;
+      let size = 0;
+      let mimeType = 'image/png';
+
+      if (contentType.includes('application/json')) {
+        const data = await response.json();
+        imageUrl = data.image || data.result?.image || data.data?.image;
+
+        if (!imageUrl) {
+          throw new Error('The server did not return an image');
+        }
+
+        if (isRemoteImageUrl(imageUrl)) {
+          dataUrl = imageUrl;
+          mimeType = urlToMimeType(imageUrl) || mimeType;
+        } else {
+          dataUrl = await imageSourceToDataUrl(imageUrl);
+          size = estimateDataUrlSize(dataUrl);
+          mimeType = dataUrlToMimeType(dataUrl) || mimeType;
+        }
+      } else {
+        const blob = await response.blob();
+
+        if (!blob.type.startsWith('image/')) {
+          throw new Error('The server did not return an image');
+        }
+
+        imageUrl = URL.createObjectURL(blob);
+        dataUrl = await blobToDataUrl(blob);
+        size = blob.size;
+        mimeType = blob.type;
       }
 
-      const imageUrl = URL.createObjectURL(blob);
-      const dataUrl = await blobToDataUrl(blob);
-
+      await ensureImageLoads(imageUrl);
       setGeneratedImage(imageUrl);
       setGeneratedAsset({
         dataUrl,
-        size: blob.size,
-        mimeType: blob.type,
+        size,
+        mimeType,
         prompt: prompt.trim()
       });
       setUploadedImageId(null);
@@ -79,6 +107,69 @@ export default function AIImageGenerator({ fabricCanvas, onImageGenerated }) {
     reader.onerror = () => reject(new Error('Failed to save generated image'));
     reader.readAsDataURL(blob);
   });
+
+  const ensureImageLoads = (imageSource) => new Promise((resolve, reject) => {
+    const image = new Image();
+
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error('The generated image could not be loaded'));
+    image.src = imageSource;
+  });
+
+  const imageSourceToDataUrl = async (imageSource) => {
+    if (typeof imageSource !== 'string' || imageSource.trim() === '') {
+      throw new Error('The generated image was empty');
+    }
+
+    if (imageSource.startsWith('data:image/')) {
+      const base64 = imageSource.split(',')[1] || '';
+
+      if (!base64.trim()) {
+        throw new Error('The generated image was empty');
+      }
+
+      return imageSource;
+    }
+
+    const imageResponse = await fetch(imageSource);
+    const imageBlob = await imageResponse.blob();
+
+    if (!imageBlob.type.startsWith('image/')) {
+      throw new Error('The generated image could not be loaded');
+    }
+
+    return blobToDataUrl(imageBlob);
+  };
+
+  const isRemoteImageUrl = (imageSource) => /^https?:\/\//i.test(imageSource);
+
+  const urlToMimeType = (imageUrl) => {
+    const cleanUrl = imageUrl.split('?')[0].toLowerCase();
+
+    if (cleanUrl.endsWith('.jpg') || cleanUrl.endsWith('.jpeg')) {
+      return 'image/jpeg';
+    }
+
+    if (cleanUrl.endsWith('.webp')) {
+      return 'image/webp';
+    }
+
+    if (cleanUrl.endsWith('.png')) {
+      return 'image/png';
+    }
+
+    return null;
+  };
+
+  const dataUrlToMimeType = (dataUrl) => {
+    const match = dataUrl.match(/^data:([^;,]+)/);
+    return match?.[1] || null;
+  };
+
+  const estimateDataUrlSize = (dataUrl) => {
+    const base64 = dataUrl.split(',')[1] || '';
+    return Math.floor((base64.length * 3) / 4);
+  };
 
   const handleAddToUploads = () => {
     if (!generatedAsset) {
