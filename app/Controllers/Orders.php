@@ -40,6 +40,7 @@ class Orders extends Controller
 
             // 2. Upload to Cloudinary
             $uploadedUrls = [];
+            $cloudinaryMetadata = []; // NEW: To store full response for gallery_designs
             $cloudinaryName = "dik33xzef";
             $uploadPreset = "ml_default"; 
 
@@ -47,7 +48,7 @@ class Orders extends Controller
                 if ($file && $file->isValid() && ! $file->hasMoved()) {
                     $extension = strtolower((string) $file->getClientExtension());
 
-                    // ONLY move actual JSON/System config files locally
+                    // Keep your original JSON handling
                     if ($extension === 'json') {
                         $storedName = $file->getRandomName();
                         $file->move(WRITEPATH . 'uploads', $storedName);
@@ -55,16 +56,13 @@ class Orders extends Controller
                         continue;
                     }
 
-                    /** 
-                     * FIX: Pass the $file OBJECT, not $file->getRealPath()
-                     * This allows the helper function to access getClientName()
-                     */
-                    $url = $this->uploadToCloudinary($file, $cloudinaryName, $uploadPreset);
+                    // Updated call to helper function
+                    $result = $this->uploadToCloudinary($file, $cloudinaryName, $uploadPreset);
 
-                    if ($url) {
-                        $uploadedUrls[] = $url;
+                    if ($result && isset($result['secure_url'])) {
+                        $uploadedUrls[] = $result['secure_url'];
+                        $cloudinaryMetadata[] = $result; // Save the full result (public_id, bytes, etc.)
                     } else {
-                        // If a file was sent but no URL came back, stop and report error
                         return $this->response->setJSON([
                             'status' => 'error', 
                             'message' => 'Failed to upload ' . $file->getClientName() . ' to Cloudinary.'
@@ -89,8 +87,8 @@ class Orders extends Controller
                 'quantity'          => (int)$this->request->getPost('quantity'),
                 'order_date'        => date('Y-m-d'),
                 'image_file'        => implode(',', $uploadedUrls),
-                'order_status_id'   => 1, // Status: Pending
-                'payment_status_id' => 1, // Status: Unpaid
+                'order_status_id'   => 1, 
+                'payment_status_id' => 1, 
                 'product_id'        => null,
                 '3D_design_id'      => null,
                 'internal_notes'    => 'Deadline: ' . $this->request->getPost('deadline'),
@@ -102,16 +100,16 @@ class Orders extends Controller
                 // 5. THE CLONE: Save each design into gallery_designs
                 $builder = $db->table('gallery_designs');
 
-                foreach ($uploadedUrls as $fileUrl) {
-                    // Skip local JSON/Upload paths for the gallery if you only want Cloudinary images there
-                    if (strpos($fileUrl, 'uploads/') === 0) continue;
-
+                // Loop through the metadata we caught during upload
+                foreach ($cloudinaryMetadata as $data) {
                     $galleryData = [
                         'filename'      => $projectTitle . " (Custom)",
-                        'image_url'     => $fileUrl,
+                        'image_url'     => $data['secure_url'],
+                        'public_id'     => $data['public_id'], // Now captured
                         'user_id'       => session()->get('user_id') ?? 1,
                         'customer_name' => session()->get('username') ?? 'Guest',
-                        'format'        => strtolower(pathinfo($fileUrl, PATHINFO_EXTENSION)),
+                        'format'        => $data['format'] ?? 'jpg',
+                        'bytes'         => $data['bytes'] ?? 0, // Metadata captured from response
                         'created_at'    => date('Y-m-d H:i:s'),
                     ];
                     $builder->insert($galleryData);
@@ -132,14 +130,20 @@ class Orders extends Controller
 
     private function uploadToCloudinary($file, $cloudName, $preset)
     {
-        $url = "https://api.cloudinary.com/v1_1/{$cloudName}/upload"; // Removed /auto/
+        $url = "https://api.cloudinary.com/v1_1/{$cloudName}/upload";
+        
+        // Create a folder path: customers/customer_name_id/
+        $userName = session()->get('username') ?? 'Guest';
+        $userId = session()->get('user_id') ?? '0';
+        $folderPath = "customers/" . url_title($userName, '_', true) . "_{$userId}";
 
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_POST, 1);
         curl_setopt($ch, CURLOPT_POSTFIELDS, [
-            'file' => new \CURLFile($file->getRealPath(), $file->getMimeType(), $file->getClientName()),
+            'file'          => new \CURLFile($file->getRealPath(), $file->getMimeType(), $file->getClientName()),
             'upload_preset' => $preset,
+            'folder'        => $folderPath, // This creates the separate folder in Cloudinary
         ]);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); 
@@ -148,12 +152,13 @@ class Orders extends Controller
         $result = json_decode($response, true);
         curl_close($ch);
         
-        // Log error if secure_url is missing to debug
         if (!isset($result['secure_url'])) {
             log_message('error', 'Cloudinary Error: ' . json_encode($result));
+            return null;
         }
         
-        return $result['secure_url'] ?? null;
+        // Return the whole array so we can get public_id, bytes, etc.
+        return $result;
     }
 
     private function getFileType($url) {
