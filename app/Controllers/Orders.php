@@ -10,7 +10,12 @@ class Orders extends Controller
     public function custom_order()
     {
         $data['title'] = "Custom Prints";
-        return view('custom_prints_view', $data);
+        return view('products/custom_prints_view', $data);
+    }
+    public function paper_prints()
+    {
+        $data['title'] = "Paper Prints";
+        return view('products/paper_prints_view', $data);
     }
 
     public function purchase_order_form($product)

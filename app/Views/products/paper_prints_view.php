@@ -567,18 +567,36 @@
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const uploadText = document.getElementById('uploadText');
-        const form = document.getElementById('paperOrderForm');
-        const submitBtn = form.querySelector('.btn-submit');
-        const successMsg = document.getElementById('successMsg');
-        const errorMsg = document.getElementById('errorMsg');
-
-        // File Selection Logic
         uploadArea.addEventListener('click', () => fileInput.click());
-        
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.15)';
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.05)';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.05)';
+            fileInput.files = e.dataTransfer.files;
+            const count = fileInput.files.length;
+            uploadText.innerText = count > 0 ? `${count} file(s) selected` : "Click to upload or drag and drop";
+        });
+
         fileInput.addEventListener('change', () => {
             const count = fileInput.files.length;
             uploadText.innerText = count > 0 ? `${count} file(s) selected` : "Click to upload or drag and drop";
         });
+
+        // Form submission
+        const form = document.getElementById('paperOrderForm');
+        const submitBtn = form.querySelector('.btn-submit');
+        const successMsg = document.getElementById('successMsg');
+        const errorMsg = document.getElementById('errorMsg');
+        const submitBtn = form.querySelector('.btn-submit');
 
         // AJAX Submission Logic
         form.addEventListener('submit', async (e) => {

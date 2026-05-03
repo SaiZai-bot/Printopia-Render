@@ -1,2 +1,3 @@
 /app/Config/firebase-service-account.json
 /app/Controllers/test.php
+node_modules
