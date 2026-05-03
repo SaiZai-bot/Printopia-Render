@@ -1,3 +1,4 @@
+
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const root = document.querySelector('[data-account-tab]');
@@ -5,10 +6,12 @@
             return;
         }
 
-        const API_BASE = '<?php echo base_url('admin/account'); ?>';
+        const API_BASE = "<?= base_url('admin/account'); ?>";
         const API_LIST = `${API_BASE}/list`;
         const API_SAVE = `${API_BASE}/save`;
         const API_DELETE_BASE = `${API_BASE}/delete`;
+
+        console.log('API_LIST:', API_LIST);
 
         const listEl = document.querySelector('#accountList');
         const searchInput = document.querySelector('#accountSearchInput');
@@ -740,3 +743,4 @@
         });
     });
 </script>
+

@@ -141,7 +141,8 @@
         <div style="display: flex; align-items: center;">
             <button class="menu-toggle" id="mobileMenuBtn" aria-label="Toggle Menu">☰</button>
             <a class="logo" href="<?= base_url(); ?>">
-                <img src="<?= base_url('/assets/Logo.png'); ?>" alt="Printopia Logo" class="logo-img">
+                <img src="<?= base_url('./public/assets/Logo.png'); ?>" alt="Printopia Logo" class="logo-img">
+                <h3>printopia</h3>
             </a>
         </div>
 

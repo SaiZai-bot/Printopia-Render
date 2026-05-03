@@ -159,6 +159,21 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             return Array.from(new Set([normalized, firstName]));
         }
 
+        function isChecklistItemAssignedToCurrentEmployee(itemName) {
+            const assignees = parseChecklistAssignees(itemName);
+            if (!assignees.length) {
+                return false;
+            }
+
+            const selectedVariants = getEmployeeNameVariants(state.selectedEmployee);
+            return assignees.some(function (assignee) {
+                const assigneeVariants = getEmployeeNameVariants(assignee);
+                return selectedVariants.some(function (variant) {
+                    return assigneeVariants.includes(variant);
+                });
+            });
+        }
+
         function getEmployeeTaskCacheStore() {
             try {
                 return JSON.parse(localStorage.getItem(EMPLOYEE_TASK_CACHE_KEY) || '{}');
@@ -636,14 +651,13 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
         }
 
         function getAssignedChecklistStats(task, employeeName) {
-            const selected = normalize(employeeName || state.selectedEmployee);
             const checklists = Array.isArray(task && task.checklists) ? task.checklists : [];
             const allItems = checklists.flatMap(function (checklist) {
                 return Array.isArray(checklist.checkItems) ? checklist.checkItems : [];
             });
 
             const assignedItems = allItems.filter(function (item) {
-                return parseChecklistAssignees(item.name).includes(selected);
+                return isChecklistItemAssignedToCurrentEmployee(item.name);
             });
 
             const completedAssigned = assignedItems.filter(function (item) {
@@ -874,14 +888,15 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                         ? formatCheckedByText({ ...checkedByInfo, name: checkedByDisplayName })
                         : '';
                     const assignees = parseChecklistAssignees(item.name);
-                    const isAssigned = assignees.includes(selected);
+                    const isAssigned = isChecklistItemAssignedToCurrentEmployee(item.name);
                     const itemHtml = `
                         <div class="employee-task-checklist-item ${done ? 'done' : ''}" 
                              data-card-id="${task.cardId}" 
                              data-checklist-id="${checklist.id}" 
                              data-item-id="${item.id}" 
+                             data-assignees="${esc(assignees.join(', '))}"
                              data-is-assigned="${isAssigned ? 'yes' : 'no'}" 
-                             ${isAssigned ? 'style="cursor: pointer;"' : 'style="opacity: 0.6;"'}>
+                             ${isAssigned ? 'style="cursor: pointer;"' : 'style="cursor: not-allowed; opacity: 0.6;"'}>
                             <span class="employee-task-checklist-mark">${done ? '[x]' : '[ ]'}</span>
                             <span class="employee-task-checklist-text">${esc(normalizeChecklistLabel(item.name || ''))}</span>
                             ${checkedByText ? `<small class="employee-task-checklist-by">${esc(checkedByText)}</small>` : ''}
@@ -1028,7 +1043,11 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             const items = container.querySelectorAll('.employee-task-checklist-item');
             items.forEach(function (item) {
                 const isAssigned = item.getAttribute('data-is-assigned') === 'yes';
-                if (!isAssigned) return;
+                const assignees = String(item.getAttribute('data-assignees') || '').trim();
+
+                if (!isAssigned) {
+                    return;
+                }
 
                 item.addEventListener('click', async function (event) {
                     event.preventDefault();
@@ -1165,11 +1184,13 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                 return accumulator;
             }, { total: 0, completed: 0, pending: 0 });
 
-            document.getElementById('taskCount').textContent = String(checklistStats.pending);
-            document.getElementById('completedTaskCount').textContent = String(checklistStats.completed);
+            document.getElementById('taskCount').textContent = String(checklistStats.total);
+            document.getElementById('completedTaskCount').textContent = String(doneTasks.length);
             document.getElementById('notificationCount').textContent = String(notifications.length);
             document.getElementById('pendingTaskHeading').textContent = 'Pending Task (' + activeTasks.length + ')';
             document.getElementById('completedTaskHeading').textContent = 'Completed Task (' + doneTasks.length + ')';
+            document.getElementById('completedTaskCount').textContent = String(checklistStats.completed);
+            document.getElementById('taskCount').textContent = String(checklistStats.total);
             renderTaskItems('pendingTaskList', activeTasks.slice(0, 6));
             renderTaskItems('doneTaskList', doneTasks.slice(0, 6));
             renderTaskItems('allTaskList', state.tasks);

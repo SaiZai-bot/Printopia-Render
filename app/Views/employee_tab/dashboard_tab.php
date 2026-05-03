@@ -12,7 +12,7 @@
 
         <article class="card completed">
             <div>
-                <h5>Task Completed</h5>
+                <h5>Checks Completed</h5>
                 <strong id="completedTaskCount">0</strong>
             </div>
             <span class="icon">✔</span>

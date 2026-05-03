@@ -972,22 +972,13 @@ function canCurrentEmployeeEditChecklistItem(itemName) {
         return true;
     }
 
-    const match = (itemName || '').match(/→\s*(.+)$/);
-    if (!match || !match[1]) {
-        return false;
-    }
-
-    const assignees = match[1]
-        .split(',')
-        .map(name => name.trim())
-        .filter(name => name && name.toLowerCase() !== 'unassigned');
-
-    if (assignees.length === 0) {
+    const parsed = parseChecklistItemAssignees(itemName);
+    if (!parsed.assignees.length) {
         return false;
     }
 
     const employeeNameVariants = getEmployeeNameVariants(currentEmployeeName);
-    return assignees.some(assignee => {
+    return parsed.assignees.some(assignee => {
         const assigneeVariants = getEmployeeNameVariants(assignee);
         return employeeNameVariants.some(name => assigneeVariants.includes(name));
     });
@@ -5100,12 +5091,13 @@ function parseChecklistItemAssignees(rawName) {
         return { title: '', assignees: [] };
     }
 
-    const splitMarker = '→';
-    if (!value.includes(splitMarker)) {
+    const separatorMatch = value.match(/\s(?:->|=>|:|\u2014|\u2013|-)+\s(.+)$/);
+    if (!separatorMatch || !separatorMatch[1]) {
         return { title: value, assignees: [] };
     }
 
-    const [titlePart, assigneePart] = value.split(splitMarker);
+    const titlePart = value.slice(0, separatorMatch.index).trim();
+    const assigneePart = separatorMatch[1];
     const assignees = String(assigneePart || '')
         .split(',')
         .map((name) => name.trim())

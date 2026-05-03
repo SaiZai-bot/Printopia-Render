@@ -775,6 +775,23 @@
                 }
             };
 
+            const safeStorageGet = (key, fallback = '') => {
+                try {
+                    const value = localStorage.getItem(key);
+                    return value == null ? fallback : value;
+                } catch (error) {
+                    return fallback;
+                }
+            };
+
+            const safeStorageSet = (key, value) => {
+                try {
+                    localStorage.setItem(key, value);
+                } catch (error) {
+                    // Ignore storage write failures in restricted privacy contexts.
+                }
+            };
+
             const normalize = (value) => String(value || '').trim().toLowerCase();
             const normalizeEmployeeKey = (value) => normalize(value).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -783,7 +800,7 @@
             const currentViewerName = normalizeEmployeeKey(
                 new URLSearchParams(window.location.search).get('employee') ||
                 new URLSearchParams(window.location.search).get('name') ||
-                localStorage.getItem('printopiaCurrentUserName') ||
+                safeStorageGet('printopiaCurrentUserName', '') ||
                 ''
             );
 
@@ -819,7 +836,7 @@
 
             const loadControlSettings = () => {
                 try {
-                    const raw = JSON.parse(localStorage.getItem(controlSettingsKey) || '{}');
+                    const raw = JSON.parse(safeStorageGet(controlSettingsKey, '{}'));
                     return {
                         ...defaultControlSettings,
                         adminSections: {
@@ -891,7 +908,7 @@
 
                 dashboardGrid.classList.toggle('sidebar-hidden', isHidden);
                 sidebarShowBtn.style.display = isHidden ? 'inline-flex' : 'none';
-                localStorage.setItem(sidebarStateKey, isHidden ? '1' : '0');
+                safeStorageSet(sidebarStateKey, isHidden ? '1' : '0');
             };
 
             const updateOrderStatusBreakdown = (summary) => {
@@ -931,7 +948,7 @@
                     return hashSection;
                 }
 
-                const storedSection = String(localStorage.getItem(activeSectionKey) || '').trim();
+                const storedSection = String(safeStorageGet(activeSectionKey, '') || '').trim();
                 if (storedSection && validSectionIds.has(storedSection)) {
                     return storedSection;
                 }
@@ -959,7 +976,7 @@
                 }
 
                 if (options.persist !== false) {
-                    localStorage.setItem(activeSectionKey, sectionId);
+                    safeStorageSet(activeSectionKey, sectionId);
                 }
 
                 if (window.location.hash !== `#${sectionId}`) {
@@ -1035,7 +1052,7 @@
                 sidebarShowBtn.addEventListener('click', () => applySidebarState(false));
             }
 
-            applySidebarState(localStorage.getItem(sidebarStateKey) === '1');
+            applySidebarState(safeStorageGet(sidebarStateKey, '0') === '1');
             applyControlSettings();
 
             const initialSectionId = getInitialSectionId();
