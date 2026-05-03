@@ -39,7 +39,8 @@
             page: 1,
             perPage: 8,
             uploadFolder: '',
-            autoBatchKey: ''
+            autoBatchKey: '',
+            currentOpenFolder: null,
         };
 
         let fileIdToDelete = null;
@@ -161,11 +162,14 @@
         const findFileById = (idValue) => state.allFiles.find((item) => String(item.id) === String(idValue));
 
         const openFolderModal = (folderName, focusedId = null) => {
+            state.currentOpenFolder = folderName;
+
             if (!previewModal || !previewBody || !previewTitle || !previewOpenLink) {
                 return;
             }
 
-            const filesInFolder = state.allFiles.filter((file) => getFolderFromFile(file) === folderName);
+            const filesInFolder = [...state.allFiles]
+                .filter(file => getFolderFromFile(file) === folderName);
             previewTitle.textContent = `Folder: ${folderName} (${filesInFolder.length})`;
             previewOpenLink.style.display = 'none';
 
@@ -226,6 +230,8 @@
         };
 
         const closePreviewModal = () => {
+            state.currentOpenFolder = null;
+
             if (!previewModal || !previewBody) {
                 return;
             }
@@ -237,73 +243,64 @@
         };
 
         // --- EXPOSED GLOBAL FUNCTIONS (For HTML onclick events) ---
-
-        // 1. Single Image Deletion
-        window.deleteFolder = (folderName) => {
-            const filesInFolder = state.allFiles.filter(f => getFolderFromFile(f) === folderName);
-            const total = filesInFolder.length;
-            
-            document.getElementById('deleteModalTitle').innerText = "Delete Folder?";
-            document.getElementById('deleteModalDesc').innerText = `Deleting "${folderName}" and its ${total} files.`;
-            document.getElementById('deleteModal').style.display = 'flex';
-            
-            document.getElementById('confirmDeleteBtn').onclick = async () => {
-                const actions = document.getElementById('modalActions');
-                const loader = document.getElementById('deleteLoader');
-                const desc = document.getElementById('deleteModalDesc');
-                const icon = document.getElementById('modalIcon');
-
-                // 1. Enter Loading State
-                actions.style.display = 'none'; // Hide buttons
-                loader.style.display = 'block'; // Show spinner
-                icon.innerText = "⏳";
-
-                let count = 0;
-                for (const file of filesInFolder) {
-                    count++;
-                    // Update progress feedback
-                    desc.innerText = `Deleting file ${count} of ${total}...`;
-                    
-                    fileIdToDelete = file.id;
-                    await executeDelete(true); 
-                }
-
-                // 2. Success Feedback
-                icon.innerText = "✅";
-                loader.style.display = 'none';
-                document.getElementById('deleteModalTitle').innerText = "Deleted!";
-                desc.innerText = "Folder and all contents have been removed.";
-                
-                // Brief delay so they see the "Success" state before it closes
-                setTimeout(() => {
-                    window.closeDeleteModal();
-                    // Reset modal for next use
-                    actions.style.display = 'flex';
-                    icon.innerText = "⚠️";
-                    loadGalleryFiles();
-                }, 1500);
-            };
-        };
-
+        
         // Also update deleteImage to show a small loader on the button
         window.deleteImage = (id) => {
             fileIdToDelete = id;
-            document.getElementById('deleteModalTitle').innerText = "Delete Design?";
-            document.getElementById('deleteModalDesc').innerText = "This action cannot be undone.";
-            document.getElementById('deleteModal').style.display = 'flex';
-            
+
+            const modal = document.getElementById('deleteModal');
+            const title = document.getElementById('deleteModalTitle');
+            const desc = document.getElementById('deleteModalDesc');
+            const loader = document.getElementById('deleteLoader');
+            const actions = document.getElementById('modalActions');
+            const icon = document.getElementById('modalIcon');
+
+            title.innerText = "Delete Design?";
+            desc.innerText = "This action cannot be undone.";
+            icon.innerText = "⚠️";
+
+            modal.style.display = 'flex';
+
             document.getElementById('confirmDeleteBtn').onclick = async () => {
-                const btn = document.getElementById('confirmDeleteBtn');
-                btn.disabled = true;
-                btn.innerText = "Deleting...";
-                
-                await executeDelete(false); // This calls closeDeleteModal and loadGalleryFiles inside
+                // 🔥 SHOW SPINNER
+                loader.style.display = 'block';
+                actions.style.display = 'none';
+                icon.innerText = "⏳";
+
+                await executeDelete(false);
+
+                // No need to reset here — handled in closeDeleteModal()
             };
         };
 
         window.closeDeleteModal = () => {
-            document.getElementById('deleteModal').style.display = 'none';
+            const modal = document.getElementById('deleteModal');
+            const confirmBtn = document.getElementById('confirmDeleteBtn');
+            const cancelBtn = confirmBtn.previousElementSibling;
+
+            const loader = document.getElementById('deleteLoader');
+            const actions = document.getElementById('modalActions');
+            const icon = document.getElementById('modalIcon');
+
+            modal.style.display = 'none';
+
+            // 🔥 RESET SPINNER + UI
+            loader.style.display = 'none';
+            actions.style.display = 'flex';
+            icon.innerText = "⚠️";
+
+            confirmBtn.disabled = false;
+            confirmBtn.innerText = 'Delete';
+            confirmBtn.style.opacity = '1';
+            confirmBtn.style.cursor = 'pointer';
+
+            cancelBtn.style.display = 'block';
+
+            document.getElementById('deleteModalTitle').innerText = "Delete Design?";
+            document.getElementById('deleteModalDesc').innerText = "This action cannot be undone.";
+
             fileIdToDelete = null;
+            window.folderToDelete = null;
         };
 
         // 3. The Core Delete Logic (Shared by both)
@@ -323,10 +320,27 @@
                 // Update CSRF token for the next request
                 if (result.token) currentCsrfHash = result.token;
                 if (result.status === 'success') {
+
+                    // 🔥 REMOVE FROM LOCAL STATE (IMPORTANT)
+                    state.allFiles = state.allFiles.filter(
+                        file => String(file.id) !== String(fileIdToDelete)
+                    );
+
                     if (!isBatch) {
+                        const folderToRefresh = state.currentOpenFolder; // ✅ store first
+
                         window.closeDeleteModal();
-                        loadGalleryFiles();
+
+                        // 🔥 Force fresh render AFTER modal closes
+                        setTimeout(() => {
+                            if (folderToRefresh) {
+                                openFolderModal(folderToRefresh);
+                            }
+
+                            applyFilters();
+                        }, 100); // small delay = stable UI
                     }
+
                     return true;
                 }
             } catch (error) {
@@ -349,13 +363,20 @@
 
             const confirmBtn = document.getElementById('confirmDeleteBtn');
             const cancelBtn = confirmBtn.previousElementSibling;
-            const originalText = confirmBtn.innerText;
+            const loader = document.getElementById('deleteLoader');
+            const actions = document.getElementById('modalActions');
+            const icon = document.getElementById('modalIcon');
+            const desc = document.getElementById('deleteModalDesc');
 
-            confirmBtn.disabled = true;
-            confirmBtn.innerText = 'Deleting...';
-            confirmBtn.style.opacity = '0.7';
-            confirmBtn.style.cursor = 'not-allowed';
-            cancelBtn.style.display = 'none';
+            // Save original state
+            const originalText = "Delete";
+
+            // Set loading state
+            // 🔥 SHOW SPINNER
+            loader.style.display = 'block';
+            actions.style.display = 'none';
+            icon.innerText = "⏳";
+            desc.innerText = "Deleting folder and all files...";
 
             const formData = new FormData();
             formData.append(csrfTokenName, currentCsrfHash);
@@ -367,27 +388,32 @@
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                     body: formData
                 });
+
                 const result = await response.json();
                 if (result.token) currentCsrfHash = result.token;
+
                 if (result.status === 'success') {
+                    // ✅ CLOSE + RESET
                     window.closeDeleteModal();
+
+                    // ✅ REFRESH DATA
                     loadGalleryFiles();
                 } else {
-                    alert('Error: ' + (result.message || 'Unknown error'));
-                    confirmBtn.disabled = false;
-                    confirmBtn.innerText = originalText;
-                    confirmBtn.style.opacity = '1';
-                    confirmBtn.style.cursor = 'pointer';
-                    cancelBtn.style.display = 'block';
+                    throw new Error(result.message || 'Delete failed');
                 }
+
             } catch (error) {
-                alert('Connection error. Please try again.');
-                confirmBtn.disabled = false;
-                confirmBtn.innerText = originalText;
-                confirmBtn.style.opacity = '1';
-                confirmBtn.style.cursor = 'pointer';
-                cancelBtn.style.display = 'block';
+                alert('Error: ' + error.message);
             }
+
+            // ✅ ALWAYS RESET BUTTON STATE (IMPORTANT)
+            confirmBtn.disabled = false;
+            confirmBtn.innerText = originalText;
+            confirmBtn.style.opacity = '1';
+            confirmBtn.style.cursor = 'pointer';
+            cancelBtn.style.display = 'block';
+
+            window.folderToDelete = null;
         }
 
         const buildFolderCard = (folderName, files) => {
@@ -410,7 +436,7 @@
 
             return `
                     <article class="gallery-card" style="position:relative;">
-                        <button type="button" onclick="deleteFolder('${safeFolder}')" 
+                        <button type="button" onclick="deleteFolder('${folderName}')" 
                                 style="position:absolute; top:10px; right:10px; z-index:5; background:rgba(220,53,69,0.9); border:none; border-radius:50%; width:30px; height:30px; color:white; cursor:pointer;" 
                                 title="Delete Folder">✕</button>
                         <div class="gallery-thumb-wrapper"> ${previewHtml} </div>
