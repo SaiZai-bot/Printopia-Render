@@ -11,8 +11,9 @@ class Gallery extends BaseController
 
     public function delete_folder()
     {
+        // 1. Sanitize the folder path
         $folder = urldecode(service('request')->getPost('folder'));
-        $folder = trim($folder, '/');
+        $folder = trim($folder, '/ '); // Remove slashes and spaces
         log_message('error', 'FOLDER RECEIVED: ' . $folder);
 
         if (!$folder) {
@@ -26,35 +27,42 @@ class Gallery extends BaseController
         try {
             $builder = $this->getGalleryTableBuilder();
         } catch (\Throwable $e) {
-            return $this->response->setJSON([
-                'status' => 'error',
-                'message' => $e->getMessage(),
-                'token' => csrf_hash(),
-            ]);
+            return $this->response->setJSON(['status' => 'error', 'message' => $e->getMessage(), 'token' => csrf_hash()]);
         }
 
-        // Get all files in the folder
-        $files = $builder->like('public_id', $folder . '/', 'after')->get()->getResult();
+        // 2. Updated Query: Use the folder name as a prefix
+        // This catches "folder/image"
+        $files = $builder->like('public_id', $folder, 'after')->get()->getResult();
+        
+        if (empty($files)) {
+            // If no files found in DB, just delete any DB entries matching the folder and return success
+            $builder->like('public_id', $folder, 'after')->delete();
+            return $this->response->setJSON(['status' => 'success', 'token' => csrf_hash()]);
+        }
+
         $cfg = $this->getCloudinaryConfig();
         $cloudName = $cfg['cloudName'];
         $apiKey = $cfg['apiKey'];
         $apiSecret = $cfg['apiSecret'];
-        $timestamp = time();
         $errors = [];
 
         foreach ($files as $file) {
             if (!empty($file->public_id)) {
+                $timestamp = time(); // Fresh timestamp per request
+                
                 $params = [
                     'public_id' => $file->public_id,
                     'timestamp' => $timestamp,
                 ];
                 ksort($params);
+                
                 $sign_string = "";
                 foreach ($params as $key => $value) {
                     $sign_string .= "$key=$value&";
                 }
                 $sign_string = rtrim($sign_string, "&") . $apiSecret;
                 $signature = sha1($sign_string);
+
                 $url = "https://api.cloudinary.com/v1_1/{$cloudName}/image/destroy";
                 $ch = curl_init($url);
                 curl_setopt($ch, CURLOPT_POST, 1);
@@ -67,13 +75,18 @@ class Gallery extends BaseController
                 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
                 $response = json_decode(curl_exec($ch), true);
                 curl_close($ch);
-                if (empty($response['result']) || $response['result'] !== 'ok') {
+
+                // Cloudinary returns 'not_found' if already deleted, which we can treat as success
+                if (isset($response['result']) && ($response['result'] === 'ok' || $response['result'] === 'not_found')) {
+                    // Success
+                } else {
                     $errors[] = $file->public_id;
+                    log_message('error', "Cloudinary Delete Fail [{$file->public_id}]: " . json_encode($response));
                 }
             }
         }
 
-        // Delete from database
+        // 3. Delete from database
         $builder->like('public_id', $folder, 'after')->delete();
 
         if (count($errors) === 0) {
