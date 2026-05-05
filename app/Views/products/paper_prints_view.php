@@ -499,6 +499,10 @@
                                     <label for="deadline">Need it by *</label>
                                     <input type="date" class="form-control" name="deadline" id="deadline" required>
                                 </div>
+                                <div class="form-group">
+                                    <label for="discount">Discount Code (if any)</label>
+                                    <input type="text" class="form-control" name="discount" id="discount" placeholder="Enter code">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -518,6 +522,8 @@
                                     <span class="text-muted">PDF, PNG, JPG up to 50MB</span>
                                     <input type="file" name="design_files[]" id="fileInput" multiple style="display: none;">
                                 </div>
+                                <!-- FILE LIST PREVIEW -->
+                                <div id="fileList" class="mt-3" style="max-height: 200px; overflow-y: auto;"></div>
                             </div>
                         </div>
 
@@ -548,6 +554,10 @@
                                     <label class="form-check-label" for="pay_gcash">GCash</label>
                                 </div>
                             </div>
+                            <div id="addressSection" style="display: none; margin-top: 15px;">
+                                <label for="address">Delivery Address *</label>
+                                <textarea class="form-control" name="address" id="address" placeholder="Unit/Lot, Street, Brgy, City"></textarea>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -556,7 +566,7 @@
                     <button type="submit" class="btn-submit">
                         <i class="bi bi-check-lg"></i> Submit Print Order
                     </button>
-                    <button type="reset" class="btn-reset">Clear Form</button>
+                    <button type="reset" class="btn-reset" id="clearBtn">Clear Form</button>
                 </div>
             </form>
         </div>
@@ -564,9 +574,15 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // 1. File Upload Logic with DataTransfer
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const uploadText = document.getElementById('uploadText');
+        const fileListContainer = document.getElementById('fileList');
+        const clearBtn = document.getElementById('clearBtn');
+
+        let dt = new DataTransfer();
+
         uploadArea.addEventListener('click', () => fileInput.click());
 
         uploadArea.addEventListener('dragover', (e) => {
@@ -581,23 +597,102 @@
         uploadArea.addEventListener('drop', (e) => {
             e.preventDefault();
             uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.05)';
-            fileInput.files = e.dataTransfer.files;
-            const count = fileInput.files.length;
-            uploadText.innerText = count > 0 ? `${count} file(s) selected` : "Click to upload or drag and drop";
+            handleFiles(e.dataTransfer.files);
         });
 
-        fileInput.addEventListener('change', () => {
-            const count = fileInput.files.length;
-            uploadText.innerText = count > 0 ? `${count} file(s) selected` : "Click to upload or drag and drop";
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
         });
 
-        // Form submission
+        function handleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                dt.items.add(files[i]);
+            }
+            fileInput.files = dt.files;
+            renderFileList();
+            updateUploadText();
+        }
+
+        function renderFileList() {
+            fileListContainer.innerHTML = '';
+            const files = dt.files;
+
+            if (files.length > 0) {
+                const listGroup = document.createElement('div');
+                listGroup.className = 'list-group';
+
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item d-flex justify-content-between align-items-center mb-1 rounded border';
+                    item.style.fontSize = '0.85rem';
+                    item.innerHTML = `
+                        <div class="text-truncate" style="max-width: 80%;">
+                            <i class="bi bi-file-earmark-text me-2 text-warning"></i>
+                            ${file.name} <span class="text-muted small">(${(file.size / 1024).toFixed(1)} KB)</span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removeFile(${i})">
+                            <i class="bi bi-x-circle"></i>
+                        </button>
+                    `;
+                    listGroup.appendChild(item);
+                }
+                fileListContainer.appendChild(listGroup);
+            }
+        }
+
+        window.removeFile = function(index) {
+            const newDt = new DataTransfer();
+            const { files } = dt;
+            for (let i = 0; i < files.length; i++) {
+                if (i !== index) newDt.items.add(files[i]);
+            }
+            dt = newDt;
+            fileInput.files = dt.files;
+            renderFileList();
+            updateUploadText();
+        };
+
+        function updateUploadText() {
+            const count = dt.files.length;
+            uploadText.innerText = count > 0 ? `${count} file(s) selected` : "Click to upload or drag and drop";
+        }
+
+        // 2. Delivery Address Logic
+        const delPickup = document.getElementById('del_pickup');
+        const delDeliver = document.getElementById('del_deliver');
+        const addressSection = document.getElementById('addressSection');
+        const addressInput = document.getElementById('address');
+
+        const toggleAddress = () => {
+            if (delDeliver.checked) {
+                addressSection.style.display = 'block';
+                addressInput.setAttribute('required', 'required');
+            } else {
+                addressSection.style.display = 'none';
+                addressInput.removeAttribute('required');
+                addressInput.value = '';
+            }
+        };
+
+        delPickup.addEventListener('change', toggleAddress);
+        delDeliver.addEventListener('change', toggleAddress);
+
+        // 3. Reset Logic
+        clearBtn.addEventListener('click', () => {
+            dt = new DataTransfer();
+            fileInput.files = dt.files;
+            fileListContainer.innerHTML = '';
+            updateUploadText();
+            addressSection.style.display = 'none';
+        });
+
+        // 4. AJAX Submission Logic
         const form = document.getElementById('paperOrderForm');
         const successMsg = document.getElementById('successMsg');
         const errorMsg = document.getElementById('errorMsg');
         const submitBtn = form.querySelector('.btn-submit');
 
-        // AJAX Submission Logic
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             
@@ -619,7 +714,11 @@
                     successMsg.style.display = 'block';
                     errorMsg.style.display = 'none';
                     form.reset();
-                    uploadText.innerText = "Click to upload or drag and drop";
+                    dt = new DataTransfer();
+                    fileInput.files = dt.files;
+                    renderFileList();
+                    updateUploadText();
+                    addressSection.style.display = 'none';
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {
                     throw new Error(result.message || 'Server error');

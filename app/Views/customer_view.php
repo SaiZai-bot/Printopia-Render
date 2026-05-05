@@ -97,9 +97,9 @@
             <section class="content">
                 <div id="customer-overview" class="content-section active">
                     <div class="stats">
-                        <article class="stat"><h5>Active Orders</h5><strong><?= $orderCount ?></strong></article>
-                        <article class="stat"><h5>Saved Designs</h5><strong><?= $designCount ?></strong></article>
-                        <article class="stat"><h5>Notifications</h5><strong><?= $notifCount ?></strong></article>
+                        <article class="stat"><h5>Active Orders</h5><strong><?= $orderCount ?? 0 ?></strong></article>
+                        <article class="stat"><h5>Saved Designs</h5><strong><?= $designCount ?? 0 ?></strong></article>
+                        <article class="stat"><h5>Notifications</h5><strong><?= $notifCount ?? 0 ?></strong></article>
                     </div>
 
                     <div class="panels">
@@ -124,8 +124,17 @@
                     <?= view('customer_tab/order_history'); ?>
                 </div>
 
+                <?php
+                    // SAFE fallback if controller didn't pass data
+                    $orders = $orders ?? [];
+
+                    if (!isset($orders)) {
+                        $orders = [];
+                    }
+                ?>
+                
                 <div id="saved-designs" class="content-section">
-                    <?= view('customer_tab/my_designs', ['designs' => $designs]); ?>
+                    <?= view('customer_tab/my_designs', ['orders' => $orders]); ?>
                 </div>
 
                 <div id="notification-view" class="content-section">

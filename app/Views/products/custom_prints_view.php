@@ -470,17 +470,31 @@
                             </div>
                             <div class="form-group">
                                 <label for="materialType">Type of Material *</label>
-                                <select class="form-select" name="material_type" id="materialType" required>
-                                    <option value="">Select Paper Type</option>
-                                    <option value="standard-paper">Standard Paper</option>
-                                    <option value="glossy-paper">Glossy Paper</option>
-                                    <option value="matte-paper">Matte Paper</option>
-                                    <option value="cardstock">Cardstock</option>
-                                    <option value="premium-paper">Premium Finishes</option>
-                                    <option value="a4-paper">A4 Paper</option>
-                                    <option value="letter-paper">Letter Paper</option>
-                                    <option value="longbond">Longbond</option>
-                                </select>
+                                <input type="text" 
+                                    class="form-control" 
+                                    name="material_type" 
+                                    id="materialType" 
+                                    list="materialOptions" 
+                                    placeholder="Type a material or choose from suggestions..." 
+                                    required>
+                                
+                                <datalist id="materialOptions">
+                                    <!-- Professional Marketing -->
+                                    <option value="Matte Coated (300 GSM)">
+                                    <option value="High-Gloss UV">
+                                    <option value="Silk / Satin Finish">
+                                    
+                                    <!-- Specialty & Texture -->
+                                    <option value="Linen Textured Cardstock">
+                                    <option value="Kraft / Recycled Paper">
+                                    <option value="Waterproof Vinyl">
+                                    
+                                    <!-- Large Format -->
+                                    <option value="Cotton Canvas">
+                                    <option value="Backlit Film">
+                                    <option value="Perforated Sticker">
+                                </datalist>
+                                <small class="text-muted">You can select a suggestion or type your own custom material.</small>
                             </div>
                         </div>
 
@@ -505,6 +519,10 @@
                                     <label for="deadline">Estimated Deadline *</label>
                                     <input type="date" class="form-control" name="deadline" id="deadline" required>
                                 </div>
+                                <div class="form-group" style="margin-top: 15px;">
+                                    <label for="discount">Discount Code</label>
+                                    <input type="text" class="form-control" name="discount" id="discount" placeholder="Enter code">
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -526,6 +544,8 @@
                                     <p id="uploadText">Click to upload or drag and drop</p> <span class="text-muted">PNG, JPG, PDF, AI, PSD up to 50MB</span>
                                     <input type="file" name="design_files[]" id="fileInput" multiple style="display: none;">
                                 </div>
+                                <!-- FILE LIST PREVIEW CONTAINER -->
+                                <div id="fileList" class="mt-3" style="max-height: 200px; overflow-y: auto;"></div>
                             </div>
                         </div>
 
@@ -561,6 +581,10 @@
                                     <label class="form-check-label" for="payment_gcash">Gcash</label>
                                 </div>
                             </div>
+                            <div id="addressSection" style="display: none; margin-top: 15px;">
+                                <label for="address">Delivery Address *</label>
+                                <textarea class="form-control" name="address" id="address" placeholder="Unit/Lot, Street, Brgy, City"></textarea>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -570,7 +594,7 @@
                     <button type="submit" class="btn-submit">
                         <i class="bi bi-check-lg"></i> Submit Order
                     </button>
-                    <button type="reset" class="btn-reset">Clear Form</button>
+                    <button type="reset" class="btn-reset" id="clearBtn">Clear Form</button>
                 </div>
             </form>
         </div>
@@ -583,6 +607,28 @@
         const uploadArea = document.getElementById('uploadArea');
         const fileInput = document.getElementById('fileInput');
         const uploadText = document.getElementById('uploadText');
+        const fileListContainer = document.getElementById('fileList');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // NEW: This holds our file list so we can remove items
+        let dt = new DataTransfer();
+
+        const deliveryRadios = document.querySelectorAll('input[name="delivery"]');
+        const addressSection = document.getElementById('addressSection');
+        const addressInput = document.getElementById('address');
+
+        function toggleAddress() {
+            if (document.getElementById('delivery_deliver').checked) {
+                addressSection.style.display = 'block';
+                addressInput.setAttribute('required', 'required');
+            } else {
+                addressSection.style.display = 'none';
+                addressInput.removeAttribute('required');
+                addressInput.value = '';
+            }
+        }
+
+        deliveryRadios.forEach(radio => radio.addEventListener('change', toggleAddress));
 
         uploadArea.addEventListener('click', () => fileInput.click());
 
@@ -598,18 +644,82 @@
         uploadArea.addEventListener('drop', (e) => {
             e.preventDefault();
             uploadArea.style.backgroundColor = 'rgba(231, 168, 33, 0.05)';
-            fileInput.files = e.dataTransfer.files;
-            updateUploadText();
+            handleFiles(e.dataTransfer.files);
         });
 
-        fileInput.addEventListener('change', updateUploadText);
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        // Handles adding files to our virtual list
+        function handleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                dt.items.add(files[i]);
+            }
+            fileInput.files = dt.files; // Sync virtual list back to the actual input
+            renderFileList();
+            updateUploadText();
+        }
+
+        // Renders the UI for the file list
+        function renderFileList() {
+            fileListContainer.innerHTML = '';
+            const files = dt.files;
+
+            if (files.length > 0) {
+                const listGroup = document.createElement('div');
+                listGroup.className = 'list-group';
+
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const item = document.createElement('div');
+                    item.className = 'list-group-item d-flex justify-content-between align-items-center mb-1 rounded border';
+                    item.style.fontSize = '0.85rem';
+                    item.innerHTML = `
+                        <div class="text-truncate" style="max-width: 80%;">
+                            <i class="bi bi-file-earmark-check me-2 text-warning"></i>
+                            ${file.name} <span class="text-muted small">(${(file.size / 1024).toFixed(1)} KB)</span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removeFile(${i})">
+                            <i class="bi bi-x-circle"></i>
+                        </button>
+                    `;
+                    listGroup.appendChild(item);
+                }
+                fileListContainer.appendChild(listGroup);
+            }
+        }
+
+        // Remove a single file
+        window.removeFile = function(index) {
+            const newDt = new DataTransfer();
+            const { files } = dt;
+
+            for (let i = 0; i < files.length; i++) {
+                if (i !== index) newDt.items.add(files[i]);
+            }
+
+            dt = newDt;
+            fileInput.files = dt.files;
+            renderFileList();
+            updateUploadText();
+        };
 
         function updateUploadText() {
-            const count = fileInput.files.length;
-            if (uploadText) { // Safety check
+            const count = dt.files.length;
+            if (uploadText) {
                 uploadText.innerText = count > 0 ? `${count} file(s) selected` : "Click to upload or drag and drop";
             }
         }
+
+        // Handle Clear Form Button
+        clearBtn.addEventListener('click', () => {
+            dt = new DataTransfer(); // Reset virtual file list
+            fileInput.files = dt.files;
+            fileListContainer.innerHTML = '';
+            updateUploadText();
+            addressSection.style.display = 'none';
+        });
 
         // 2. REAL Form submission
         const form = document.getElementById('customOrderForm');
@@ -624,10 +734,12 @@
             const requiredFields = form.querySelectorAll('[required]');
             let isValid = true;
             requiredFields.forEach(field => {
-                if (field.type === 'radio') {
-                    if (!form.querySelector(`input[name="${field.name}"]:checked`)) isValid = false;
-                } else if (!field.value.trim()) {
-                    isValid = false;
+                if (field.offsetParent !== null) { // Only check visible fields
+                    if (field.type === 'radio') {
+                        if (!form.querySelector(`input[name="${field.name}"]:checked`)) isValid = false;
+                    } else if (!field.value.trim()) {
+                        isValid = false;
+                    }
                 }
             });
 
@@ -652,11 +764,22 @@
 
                 const result = await response.json();
 
+                const newToken = response.headers.get('X-CSRF-TOKEN'); 
+                if (newToken) {
+                    const csrfInput = document.querySelector('input[name="<?= csrf_token() ?>"]');
+                    if (csrfInput) csrfInput.value = newToken;
+                }
+
                 if (result.status === 'success') {
                     successMsg.style.display = 'block';
                     errorMsg.style.display = 'none';
                     form.reset();
-                    uploadText.innerText = "Click to upload or drag and drop";
+                    // Clear file list UI and memory
+                    dt = new DataTransfer();
+                    fileInput.files = dt.files;
+                    renderFileList();
+                    updateUploadText();
+                    addressSection.style.display = 'none';
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {
                     throw new Error(result.message || 'Server error');
