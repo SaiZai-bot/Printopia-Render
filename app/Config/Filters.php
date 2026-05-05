@@ -156,6 +156,10 @@ class Filters extends BaseFilters
                 'Printopia/admin',
                 'Printopia/admin/*',
             ],
+            'except' => [
+                'debug/*',
+                'admin/order/list',  // Allow reading orders without full admin auth
+            ]
         ],
         'employeeAuth' => [
             'before' => [

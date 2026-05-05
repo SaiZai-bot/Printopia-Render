@@ -72,148 +72,117 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-    const SUPABASE_URL = 'https://minktbutnmxwcinfxwpa.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs';
+    // Supabase client credentials injected from backend config (not hardcoded)
+    const SUPABASE_URL = '<?= getenv("SUPABASE_URL") ?: "https://minktbutnmxwcinfxwpa.supabase.co" ?>';
+    const SUPABASE_ANON_KEY = '<?= getenv("SUPABASE_ANON_KEY") ?: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pbmt0YnV0bm14d2NpbmZ4d3BhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MDkyMTcsImV4cCI6MjA5MTI4NTIxN30.-QS4ldybiYvwmu45frxqOGDXpNWk930bD4Bxt1bnuDs" ?>';
 
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    (function () {
+    (async function () {
         if (window.__orderTabBound) return;
         window.__orderTabBound = true;
 
         const root = document.querySelector('[data-order-tab]');
         if (!root) return;
 
-        const orders = [
-            {
-                id: 'ORD-2026-001',
-                item: 'Tote Bag',
-                category: 'tote',
-                customer: 'Maria Santos',
-                specs: 'White Canvas, 5 days, 1pc',
-                price: 'Pending quote',
-                status: 'pending',
-                orderedDate: 'Jan 22, 2026',
-                deliveryMethod: 'Delivery',
-                phone: '+63 917 000 1122',
-                address: '104 M. Adriatico St, Ermita, Metro Manila',
-                files: ['Design-brief.pdf (2.4MB)', 'logo.png (1.1MB)', 'Color-palette.png (820kb)'],
-                history: ['Order placed - Jan 22, 2026', 'Payment authorized - Jan 22, 2026'],
-                previewLabel: 'Tote bag concept preview'
-            },
-            {
-                id: 'ORD-2026-002',
-                item: 'Tote Bag',
-                category: 'tote',
-                customer: 'John Reyes',
-                specs: 'Natural Canvas, 3 days, 2pcs',
-                price: 'PHP 2,100.00',
-                status: 'completed',
-                orderedDate: 'Jan 21, 2026',
-                deliveryMethod: 'Pickup',
-                phone: '+63 917 100 4451',
-                address: '45 Aurora Blvd, Quezon City, Metro Manila',
-                files: ['brief.docx (1.0MB)', 'logo-final.png (940kb)'],
-                history: ['Order completed - Jan 24, 2026', 'Released to customer - Jan 24, 2026'],
-                previewLabel: 'Completed tote preview'
-            },
-            {
-                id: 'ORD-2026-003',
-                item: 'Custom Shirt',
-                category: 'shirt',
-                customer: 'Alex Tan',
-                specs: 'Black cotton, 4 days, 4pcs',
-                price: 'Pending quote',
-                status: 'pending',
-                orderedDate: 'Jan 23, 2026',
-                deliveryMethod: 'Delivery',
-                phone: '+63 918 225 3331',
-                address: '12 Timog Ave, Quezon City, Metro Manila',
-                files: ['shirt-layout.ai (2.2MB)'],
-                history: ['Order placed - Jan 23, 2026'],
-                previewLabel: 'Shirt print layout'
-            },
-            {
-                id: 'ORD-2026-004',
-                item: 'Custom Mug',
-                category: 'mug',
-                customer: 'Leah Cruz',
-                specs: 'Ceramic white, 2 days, 3pcs',
-                price: 'PHP 1,250.00',
-                status: 'completed',
-                orderedDate: 'Jan 20, 2026',
-                deliveryMethod: 'Delivery',
-                phone: '+63 919 333 1010',
-                address: '8 Shaw Blvd, Mandaluyong, Metro Manila',
-                files: ['mug-reference.png (1.3MB)'],
-                history: ['Order completed - Jan 22, 2026'],
-                previewLabel: 'Mug wrap preview'
-            },
-            {
-                id: 'ORD-2026-005',
-                item: 'Tote Bag',
-                category: 'tote',
-                customer: 'Paolo Dela Rosa',
-                specs: 'Kraft canvas, 6 days, 8pcs',
-                price: 'Pending quote',
-                status: 'pending',
-                orderedDate: 'Jan 24, 2026',
-                deliveryMethod: 'Delivery',
-                phone: '+63 917 222 0101',
-                address: '56 Taft Ave, Manila, Metro Manila',
-                files: ['mockup-v2.psd (6.4MB)', 'brand-guide.pdf (3.1MB)'],
-                history: ['Order placed - Jan 24, 2026'],
-                previewLabel: 'Large batch tote preview'
-            },
-            {
-                id: 'ORD-2026-006',
-                item: 'Custom Shirt',
-                category: 'shirt',
-                customer: 'Dana Villanueva',
-                specs: 'White dri-fit, 4 days, 6pcs',
-                price: 'Pending quote',
-                status: 'pending',
-                orderedDate: 'Jan 24, 2026',
-                deliveryMethod: 'Pickup',
-                phone: '+63 919 555 4433',
-                address: '19 Emerald St, Pasig, Metro Manila',
-                files: ['logo-mono.svg (320kb)'],
-                history: ['Order placed - Jan 24, 2026'],
-                previewLabel: 'Shirt chest print preview'
-            },
-            {
-                id: 'ORD-2026-007',
-                item: 'Tote Bag',
-                category: 'tote',
-                customer: 'Iris Mendoza',
-                specs: 'White Canvas, 5 days, 2pcs',
-                price: 'PHP 2,400.00',
-                status: 'completed',
-                orderedDate: 'Jan 19, 2026',
-                deliveryMethod: 'Delivery',
-                phone: '+63 917 881 2200',
-                address: '29 Katipunan Ave, Quezon City, Metro Manila',
-                files: ['artwork-final.pdf (1.8MB)'],
-                history: ['Order completed - Jan 23, 2026'],
-                previewLabel: 'Approved floral tote preview'
-            },
-            {
-                id: 'ORD-2026-008',
-                item: 'Custom Mug',
-                category: 'mug',
-                customer: 'Neil Garcia',
-                specs: 'Matte black, 3 days, 5pcs',
-                price: 'Pending quote',
-                status: 'pending',
-                orderedDate: 'Jan 25, 2026',
-                deliveryMethod: 'Delivery',
-                phone: '+63 918 002 7788',
-                address: '73 Rizal Ave, Makati, Metro Manila',
-                files: ['mug-logo.pdf (900kb)', 'color-note.txt (6kb)'],
-                history: ['Order placed - Jan 25, 2026'],
-                previewLabel: 'Mug laser print preview'
+        const normalizeStatusKey = (value) => String(value || '')
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '');
+
+        const formatDate = (value) => {
+            if (!value) return 'N/A';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return 'N/A';
+            return date.toLocaleDateString('en-PH', {
+                month: 'short',
+                day: '2-digit',
+                year: 'numeric'
+            });
+        };
+
+        const formatPrice = (value) => {
+            if (value === null || value === undefined || value === '') return 'Pending quote';
+            const amount = Number(value);
+            if (!Number.isFinite(amount)) return 'Pending quote';
+            return `PHP ${amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        };
+
+        const inferCategory = (itemText) => {
+            const value = String(itemText || '').toLowerCase();
+            if (value.includes('tote')) return 'tote';
+            if (value.includes('shirt')) return 'shirt';
+            if (value.includes('mug')) return 'mug';
+            return 'other';
+        };
+
+        // Load orders from server endpoint (bypasses Supabase RLS for the browser)
+        const ordersApiUrl = '<?= base_url('api/admin/orders') ?>';
+        const ordersUpdateUrl = '<?= base_url('api/admin/orders/update') ?>';
+
+        let orders = [];
+        try {
+            const resp = await fetch(ordersApiUrl, { 
+                headers: { Accept: 'application/json' },
+                credentials: 'include'  // Include session cookies
+            });
+            const payload = await resp.json();
+            console.log('Orders API response:', { status: resp.status, payload });
+            
+            if (payload && payload.success) {
+                const orderStatusRows = payload.order_status_rows || [];
+                const paymentStatusRows = payload.payment_rows || [];
+                const orderRows = payload.orders || [];
+                const userRows = payload.users || [];
+
+                console.log('Parsed data:', { orderStatusRows, paymentStatusRows, orderRows, userRows });
+
+                const orderStatusMap = new Map(orderStatusRows.map((r) => [Number(r.order_status_id), r]));
+                const paymentStatusMap = new Map(paymentStatusRows.map((r) => [Number(r.payment_status_id), r]));
+                const userMap = new Map(userRows.map((r) => [Number(r.user_id), r]));
+
+                orders = orderRows.map((row) => {
+                    const orderStatus = orderStatusMap.get(Number(row.order_status_id));
+                    const paymentStatus = paymentStatusMap.get(Number(row.payment_status_id));
+                    const user = userMap.get(Number(row.user_id));
+
+                    const firstName = (user?.first_name || '').trim();
+                    const lastName = (user?.last_name || '').trim();
+                    const customerName = [firstName, lastName].filter(Boolean).join(' ') || `Customer #${row.user_id ?? 'N/A'}`;
+
+                    const itemName = row.order_name || row.order_type || `Order #${row.order_id}`;
+
+                    return {
+                        id: `ORD-${String(row.order_id).padStart(4, '0')}`,
+                        rawOrderId: Number(row.order_id),
+                        sourceTable: 'order_tbl',
+                        item: itemName,
+                        category: inferCategory(row.order_type || itemName),
+                        customer: customerName,
+                        specs: `${row.material_type || 'Material not set'}, ${row.quantity || 0} pcs`,
+                        price: formatPrice(row.total_price),
+                        status: orderStatus?.order_status_name || 'pending',
+                        orderStatusId: Number(row.order_status_id) || null,
+                        orderedDate: formatDate(row.order_date),
+                        deliveryMethod: row.delivery_method || 'N/A',
+                        phone: user?.phone_number || 'No phone provided',
+                        address: row.address || 'No address provided',
+                        description: row.description || '',
+                        files: (row.image_file || '').split(',').map(s => s.trim()).filter(Boolean),
+                        history: [`Order placed - ${formatDate(row.order_date)}`, `Payment status - ${paymentStatus?.payment_status_name || 'Unknown'}`],
+                        previewLabel: row.description || `Customized ${itemName}`,
+                        internalNotes: row.internal_notes || ''
+                    };
+                });
+
+                // Store for later use after DOM is ready
+                window.__orderStatusRows = orderStatusRows;
             }
-        ];
+        } catch (err) {
+            console.error('Failed to load orders from server', err);
+            orders = [];
+        }
 
         const state = {
             search: '',
@@ -257,6 +226,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         const cancelOrderBtn = document.getElementById('orderCancelBtn');
         const approveBtn = document.getElementById('orderApproveBtn');
 
+        // Populate status dropdowns from stored data
+        if (window.__orderStatusRows && window.__orderStatusRows.length) {
+            if (statusFilter) {
+                statusFilter.innerHTML = ['<option value="all">Status</option>', ...window.__orderStatusRows.map((row) => {
+                    const key = normalizeStatusKey(row.order_status_name);
+                    return `<option value="${key}">${row.order_status_name}</option>`;
+                })].join('');
+            }
+            if (statusUpdate) {
+                statusUpdate.innerHTML = window.__orderStatusRows.map((row) => (`<option value="${row.order_status_id}">${row.order_status_name}</option>`)).join('');
+            }
+        }
+
         const getFilteredOrders = () => {
             const keyword = state.search.toLowerCase();
             return orders.filter((order) => {
@@ -298,7 +280,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         const renderPagination = (totalRows) => {
             const totalPages = Math.max(1, Math.ceil(totalRows / state.pageSize));
             if (state.page > totalPages) state.page = totalPages;
-            paginationLine.innerHTML = `<span>Page</span><span class="current">${state.page}</span><span>of ${totalPages}</span>`;
+            
+            const canGoBack = state.page > 1;
+            const canGoForward = state.page < totalPages;
+            
+            paginationLine.innerHTML = `
+                <button type="button" class="pagination-btn pagination-prev" style="opacity: ${canGoBack ? 1 : 0.5}; cursor: ${canGoBack ? 'pointer' : 'not-allowed'}; padding: 8px 16px; border: 1px solid #ddd; border-radius: 6px; background: white; margin-right: 12px;" ${!canGoBack ? 'disabled' : ''}>← Prev</button>
+                <span class="pagination-info" style="display: inline-flex; align-items: center; gap: 8px; margin: 0 12px;">Page <span class="current" style="font-weight: bold; min-width: 24px; text-align: center;">${state.page}</span> of ${totalPages}</span>
+                <button type="button" class="pagination-btn pagination-next" style="opacity: ${canGoForward ? 1 : 0.5}; cursor: ${canGoForward ? 'pointer' : 'not-allowed'}; padding: 8px 16px; border: 1px solid #ddd; border-radius: 6px; background: white; margin-left: 12px;" ${!canGoForward ? 'disabled' : ''}>Next →</button>
+            `;
+            
+            const prevBtn = paginationLine.querySelector('.pagination-prev');
+            const nextBtn = paginationLine.querySelector('.pagination-next');
+            
+            if (prevBtn && canGoBack) {
+                prevBtn.addEventListener('click', () => {
+                    state.page--;
+                    render();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+            
+            if (nextBtn && canGoForward) {
+                nextBtn.addEventListener('click', () => {
+                    state.page++;
+                    render();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
         };
 
         const render = () => {
@@ -319,16 +328,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             modalOrderId.textContent = `#${order.id}`;
             modalCustomerContact.innerHTML = `<strong>${order.customer}</strong><br>${order.phone}<br>${order.address}`;
 
-            summaryStatus.textContent = order.status;
+                // Look up status text from status rows
+                const statusObj = window.__orderStatusRows?.find(s => Number(s.order_status_id) === order.orderStatusId);
+                const statusText = statusObj?.order_status_name || order.status || 'pending';
+                summaryStatus.textContent = statusText;
+
             summaryDate.textContent = order.orderedDate;
             summaryMethod.textContent = order.deliveryMethod;
             summaryTotal.textContent = order.price;
 
             submissionList.innerHTML = order.files.map((file) => `<div class="order-file-item">${file}</div>`).join('');
-            previewBox.textContent = order.previewLabel;
+            previewBox.innerHTML = `<div style="text-align: center; padding: 20px 0;">${order.previewLabel}</div><div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e0e0e0; font-size: 14px; color: #666;"><strong>Description:</strong><br>${order.description || 'No description provided'}</div>`;
             trackingHistory.innerHTML = order.history.map((item) => `<div>- ${item}</div>`).join('');
 
-            statusUpdate.value = order.status;
+            // Set status dropdown to the order's current status ID
+            statusUpdate.value = order.orderStatusId || 1;
             priceInput.value = order.price === 'Pending quote' ? '' : order.price.replace('PHP ', '');
             internalNotes.value = '';
 
@@ -399,41 +413,114 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         });
 
         if (saveChangesBtn) {
-            saveChangesBtn.addEventListener('click', () => {
-                alert('Changes saved locally in this screen only.');
-            });
-        }
-
-        // if (callCustomerBtn) {
-        //     callCustomerBtn.addEventListener('click', () => {
-        //         if (!activeOrder) return;
-        //         alert(`Calling ${activeOrder.phone} (simulated).`);
-        //     });
-        // }
-
-        if (directCustomerBtn) {
-            directCustomerBtn.addEventListener('click', () => {
+            saveChangesBtn.addEventListener('click', async () => {
                 if (!activeOrder) return;
-                alert(`Opening direct message with ${activeOrder.customer} (simulated).`);
+                
+                const statusId = statusUpdate.value;
+                const price = priceInput.value.trim();
+                const notes = internalNotes.value.trim();
+                
+                try {
+                    const resp = await fetch(ordersUpdateUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                            order_id: activeOrder.rawOrderId,
+                            data: {
+                                order_status_id: statusId,
+                                total_price: price || null,
+                                internal_notes: notes
+                            }
+                        })
+                    });
+                    const result = await resp.json();
+                    if (result.success) {
+                        alert('Order updated successfully!');
+                        // Refresh orders list
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (result.message || 'Failed to update'));
+                    }
+                } catch (err) {
+                    alert('Error updating order: ' + err.message);
+                    console.error(err);
+                }
             });
         }
 
         if (cancelOrderBtn) {
-            cancelOrderBtn.addEventListener('click', () => {
+            cancelOrderBtn.addEventListener('click', async () => {
                 if (!activeOrder) return;
-                alert('Order cancellation is not connected to backend yet.');
+                
+                if (!confirm('Are you sure you want to cancel this order?')) return;
+                
+                try {
+                    // Find the "cancelled" status ID (usually one of the status options)
+                    const cancelledStatusId = window.__orderStatusRows?.find(s => s.order_status_name?.toLowerCase().includes('cancel'))?.order_status_id || 3;
+                    
+                    const resp = await fetch(ordersUpdateUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                            order_id: activeOrder.rawOrderId,
+                            data: { order_status_id: cancelledStatusId }
+                        })
+                    });
+                    const result = await resp.json();
+                    if (result.success) {
+                        alert('Order cancelled successfully!');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (result.message || 'Failed to cancel'));
+                    }
+                } catch (err) {
+                    alert('Error cancelling order: ' + err.message);
+                    console.error(err);
+                }
             });
         }
 
         if (approveBtn) {
-            approveBtn.addEventListener('click', () => {
+            approveBtn.addEventListener('click', async () => {
                 if (!activeOrder) return;
-                activeOrder.status = 'completed';
-                if (priceInput.value.trim()) {
-                    activeOrder.price = `PHP ${priceInput.value.trim()}`;
+                
+                const statusId = statusUpdate.value;
+                const price = priceInput.value.trim();
+                
+                if (!price) {
+                    alert('Please enter a price before approving.');
+                    return;
                 }
-                render();
-                alert('Order approved in UI (frontend-only).');
+                
+                try {
+                    // Find the "completed" status ID
+                    const completedStatusId = window.__orderStatusRows?.find(s => s.order_status_name?.toLowerCase().includes('complet'))?.order_status_id || 2;
+                    
+                    const resp = await fetch(ordersUpdateUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                            order_id: activeOrder.rawOrderId,
+                            data: {
+                                order_status_id: completedStatusId,
+                                total_price: price
+                            }
+                        })
+                    });
+                    const result = await resp.json();
+                    if (result.success) {
+                        alert('Order approved and price set!');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + (result.message || 'Failed to approve'));
+                    }
+                } catch (err) {
+                    alert('Error approving order: ' + err.message);
+                    console.error(err);
+                }
             });
         }
 

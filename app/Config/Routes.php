@@ -40,6 +40,10 @@ $routes->get('admin/discount/users', 'Discount::users');
 $routes->post('admin/discount/save', 'Discount::save');
 $routes->post('admin/discount/delete/(:num)', 'Discount::delete/$1');
 $routes->post('admin/discount/save-shipping', 'Discount::saveShipping');
+// Server-side admin orders API (bypass Supabase RLS for admin UI)
+$routes->get('api/admin/orders', 'AdminOrders::list');
+$routes->post('api/admin/orders/update', 'AdminOrders::update');
+$routes->get('debug/orders', 'DebugOrders::check');
 
 // Trello task management embedded app
 $routes->get('trello-task/index.html', 'Admin::trelloTaskIndex');
