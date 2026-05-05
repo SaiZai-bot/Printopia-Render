@@ -185,7 +185,7 @@ $routes->group('customer', function($routes) {
 
 // Logic routes for the Designs controller
 $routes->group('designs', function($routes) {
-    $routes->post('save-info', 'Designs::save_info');
+    $routes->post('save_info', 'Designs::save_info');
     $routes->post('delete/(:num)', 'Designs::delete/$1');
 });
 
