@@ -1024,23 +1024,27 @@
     // 2. TOGGLE POPUP FUNCTION
     // We attach it to 'window' to ensure the HTML buttons can always "see" it
     // Global toggle function with focus
-        window.togglePopup = function(id) {
-            const popup = document.getElementById(id);
-            if (!popup) return;
-            
-            if (popup.style.display === 'flex') {
-                popup.style.display = 'none';
-            } else {
-                // Close other popups
-                document.querySelectorAll('.floating-popup').forEach(p => p.style.display = 'none');
-                popup.style.display = 'flex';
-                
-                // Focus input if it's the AI chat
-                if(id === 'ai-chat-popup') {
-                    setTimeout(() => aiInput.focus(), 100);
-                }
+    window.togglePopup = function(id) {
+        const popup = document.getElementById(id);
+        if (!popup) return;
+
+        if (popup.style.display === 'flex') {
+            popup.style.display = 'none';
+        } else {
+            document.querySelectorAll('.floating-popup').forEach(p => p.style.display = 'none');
+            popup.style.display = 'flex';
+
+            if (id === 'ai-chat-popup') {
+                setTimeout(() => {
+                    const aiMessages = document.getElementById('ai-messages');
+                    const aiInput = document.getElementById('ai-input');
+
+                    aiInput?.focus();
+                    aiMessages.scrollTop = aiMessages.scrollHeight; // 🔥 ensure bottom
+                }, 100);
             }
-        };
+        }
+    };
 
     // --- CHAT SYSTEM ---
     const messageSubscription = supabaseClient
@@ -1054,11 +1058,25 @@
     function displayMessage(text, type) {
         const chatMessages = document.getElementById('chat-messages');
         if (!chatMessages) return;
+
+        const shouldAutoScroll = isAtBottom(chatMessages);
+
         const msgDiv = document.createElement('div');
         msgDiv.className = `msg ${type}`;
         msgDiv.innerText = text;
+
         chatMessages.appendChild(msgDiv);
-        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        // Only auto-scroll if user was already near bottom
+        if (shouldAutoScroll) {
+            requestAnimationFrame(() => {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            });
+        }
+    }
+
+    function isAtBottom(container, threshold = 80) {
+        return container.scrollHeight - container.scrollTop - container.clientHeight < threshold;
     }
 
     const sendBtn = document.getElementById('send-btn');
@@ -1270,13 +1288,18 @@
                 const now = new Date().getTime();
                 const threeDaysInMs = EXPIRY_DAYS * 24 * 60 * 60 * 1000;
 
-                // Delete if older than 3 days
                 if (now - history.timestamp > threeDaysInMs) {
                     localStorage.removeItem(CHAT_STORAGE_KEY);
-                } else {
-                    aiMessages.innerHTML = history.html;
-                    aiMessages.scrollTo({ top: aiMessages.scrollHeight });
+                    return;
                 }
+
+                aiMessages.innerHTML = history.html;
+
+                // 🔥 FORCE SCROLL TO BOTTOM AFTER RENDER
+                requestAnimationFrame(() => {
+                    aiMessages.scrollTop = aiMessages.scrollHeight;
+                });
+
             } catch (e) {
                 console.error("Failed to parse chat history", e);
             }
@@ -1336,7 +1359,14 @@
                 loadingDiv.style.color = "red";
             }
 
-            aiMessages.scrollTo({ top: aiMessages.scrollHeight, behavior: 'smooth' });
+            const shouldAutoScroll = isAtBottom(aiMessages);
+
+            if (shouldAutoScroll) {
+                aiMessages.scrollTo({
+                    top: aiMessages.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
         }
 
         // --- 3. EVENT LISTENERS ---
