@@ -158,7 +158,7 @@
             .replace(/[^a-z0-9\s]/g, '')
             .replace(/\s+/g, '_');
 
-        const customerFolder = `customers/${safeName}_${userId}/designs`;
+        const customerFolder = `customers/${safeName}_${userId}`;
 
         console.log("UPLOAD FOLDER:", customerFolder); // 🔍 DEBUG
 

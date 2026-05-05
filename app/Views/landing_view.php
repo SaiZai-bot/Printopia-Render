@@ -382,25 +382,83 @@
 
         .floating-actions {
             position: fixed;
-            right: 18px;
+            right: 20px;
             bottom: 120px;
-            display: grid;
-            gap: 11px;
             z-index: 60;
+            width: 60px;
+            height: 60px; /* Start small so it doesn't block clicks elsewhere */
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            transition: height 0.3s ease;
         }
-
+        
+        /* Expand the height on hover so you can reach the top bubbles */
+        .floating-actions:hover {
+            height: 220px;
+        }
+        
+        /* Base bubble style */
         .floating-actions a {
-            width: 52px;
-            height: 52px;
+            position: absolute;
+            bottom: 0; 
+            width: 50px;
+            height: 50px;
             border-radius: 50%;
             background: var(--brand-gold);
             border: 2px solid #1b2e63;
             display: grid;
             place-items: center;
             color: #14285c;
-            font-size: 1.35rem;
-            box-shadow: 0 10px 16px rgba(16, 34, 79, 0.2);
+            font-size: 1.2rem;
+            box-shadow: 0 4px 10px rgba(16, 34, 79, 0.3);
+            
+            /* Smooth bounce transition */
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            
+            /* Initially hidden/shrunk behind the main button */
+            opacity: 0;
+            transform: scale(0.5); 
+            pointer-events: none; /* Can't click them while hidden */
         }
+        
+        /* THE MAIN BUTTON (The trigger) */
+        .floating-actions a:last-child {
+            z-index: 10;
+            opacity: 1;
+            transform: scale(1);
+            background: var(--brand-navy);
+            color: var(--brand-gold);
+            pointer-events: auto;
+        }
+        
+        /* EXPAND ON HOVER */
+        .floating-actions:hover a {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+        
+        /* Individual Spacing */
+        .floating-actions:hover a:nth-child(1) {
+            transform: translateY(-130px);
+        }
+        
+        .floating-actions:hover a:nth-child(2) {
+            transform: translateY(-65px);
+        }
+        
+        /* Specific Hover scale for buttons once expanded */
+        .floating-actions a:hover {
+            filter: brightness(1.1);
+            transform: scale(1.1) !important;
+        }
+        
+        /* Ensure the hover state doesn't jitter the scale */
+        .floating-actions:hover a:nth-child(1):hover { transform: translateY(-130px) scale(1.1) !important; }
+        .floating-actions:hover a:nth-child(2):hover { transform: translateY(-65px) scale(1.1) !important; }
+        .floating-actions:hover a:last-child:hover { transform: scale(1.1) !important; }
+        
         /* Improved Chat UI */
         .floating-popup {
             position: fixed;

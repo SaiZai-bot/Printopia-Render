@@ -593,7 +593,6 @@
 
         // Form submission
         const form = document.getElementById('paperOrderForm');
-        const submitBtn = form.querySelector('.btn-submit');
         const successMsg = document.getElementById('successMsg');
         const errorMsg = document.getElementById('errorMsg');
         const submitBtn = form.querySelector('.btn-submit');
