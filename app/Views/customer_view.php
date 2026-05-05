@@ -121,7 +121,7 @@
                 </div>
 
                 <div id="my-orders" class="content-section">
-                    <?= view('customer_tab/order_history'); ?>
+                    <?= view('customer_tab/order_history', ['orders' => $orderHistory]); ?>
                 </div>
 
                 <?php
