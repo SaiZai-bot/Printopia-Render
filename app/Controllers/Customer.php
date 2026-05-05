@@ -22,11 +22,13 @@ class Customer extends BaseController
             : (session()->get('user_name') ?? 'Guest');
 
         // ===============================
-        // ORDERS (FOLDERS SOURCE)
+        // ORDERS (FOLDERS AND HISTORY TABLE DATA)
         // ===============================
-        $ordersRaw = $db->table('order_tbl')
-            ->where('user_id', $userId)
-            ->orderBy('order_date', 'DESC')
+        $ordersRaw = $db->table('order_tbl o')
+            ->select('o.*, s.order_status_name')
+            ->join('order_status_tbl s', 's.order_status_id = o.order_status_id', 'left')
+            ->where('o.user_id', $userId)
+            ->orderBy('o.order_date', 'DESC')
             ->get()
             ->getResultArray();
 
@@ -77,9 +79,8 @@ class Customer extends BaseController
 
             // 🔥 IMPORTANT: THIS FIXES YOUR EMPTY FOLDERS
             'orders'       => $orders,
-
+            'orderHistory' => $ordersRaw,
             'designs'      => $designs,
-
             'username'     => $displayName,
             'first_name'   => $user['first_name'] ?? '',
             'middle_name'  => $user['middle_name'] ?? '',
@@ -127,4 +128,33 @@ class Customer extends BaseController
             'message' => 'Unable to save changes.'
         ]);
     }
+    
+    public function update_order()
+{
+    if (!$this->request->isAJAX()) return redirect()->to('/customer');
+
+    $db = \Config\Database::connect();
+    $userId = session()->get('user_id');
+    $orderId = $this->request->getPost('order_id');
+
+    // Security check: Ensure this order actually belongs to the logged-in user
+    $order = $db->table('order_tbl')
+               ->where(['order_id' => $orderId, 'user_id' => $userId])
+               ->get()->getRow();
+
+    if (!$order) {
+        return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized or order not found.']);
+    }
+
+    $data = [
+        'order_name'  => $this->request->getPost('order_name'),
+        'description' => $this->request->getPost('description'),
+    ];
+
+    if ($db->table('order_tbl')->where('order_id', $orderId)->update($data)) {
+        return $this->response->setJSON(['status' => 'success', 'message' => 'Order updated successfully!']);
+    }
+
+    return $this->response->setJSON(['status' => 'error', 'message' => 'Failed to update order.']);
+}
 }
