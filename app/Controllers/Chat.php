@@ -6,8 +6,12 @@ use CodeIgniter\Controller;
 
 class Chat extends Controller
 {
-    private $apiKey = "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";
+    private $apiKey;
 
+    public function __construct()
+    {
+        $this->apiKey = getenv('GROQ_API_KEY');
+    }
     // FOR THE AI ASSISTANT POPUP (🤖)
     public function send()
     {
@@ -60,8 +64,18 @@ class Chat extends Controller
             "model" => "llama-3.1-8b-instant", 
             "messages" => [
                 [
-                    "role" => "system", 
-                    "content" => "You are the Printopia AI Assistant. You help users with 3D printing. Keep answers concise."
+                "role" => "system",
+                "content" => "
+                    You are the official Printopia AI assistant.
+
+                    RULES:
+                    - You must ONLY answer questions about Printopia.
+                    - Printopia is a custom design and printing platform.
+                    - If the user asks anything outside Printopia, respond with:
+                    'Sorry, I can only assist with Printopia-related questions.'
+                    - Do not give general AI knowledge, coding help, opinions, or unrelated topics.
+                    - Keep answers short, clear, and helpful.
+                    "
                 ],
                 ["role" => "user", "content" => $prompt]
             ]
@@ -74,7 +88,7 @@ class Chat extends Controller
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
             "Content-Type: application/json",
-            "Authorization: Bearer " . $this->apiKey
+            "Authorization: Bearer " . ($this->apiKey ?? '')
         ]);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); 
 
