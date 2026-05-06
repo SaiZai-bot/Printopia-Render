@@ -15,7 +15,8 @@ const activeTaskFilters = {
     status: 'all',
     assignee: 'all',
     project: 'all',
-    due: 'all'
+    due: 'all',
+    search: ''
 };
 
 let currentBoardLists = [];
@@ -218,6 +219,26 @@ async function persistChecklistCheckedByEntry(cardId, itemId, checkedByName, che
         console.warn('Failed to persist checklist checked-by data to Supabase:', msg);
         showSupabaseError('Persist error: ' + msg);
     }
+}
+
+function formatChecklistTimestamp(value) {
+    if (!value) {
+        return '';
+    }
+
+    const checkedAt = new Date(value);
+    if (Number.isNaN(checkedAt.getTime())) {
+        return '';
+    }
+
+    return checkedAt.toLocaleString('en-US', {
+        timeZone: 'Asia/Manila',
+        month: 'short',
+        day: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
 }
 
 async function removeChecklistCheckedByEntry(cardId, itemId) {
@@ -453,7 +474,21 @@ function cardMatchesFilters(card) {
     const projectMatch = activeTaskFilters.project === 'all' || extractProjectNameFromCard(card) === activeTaskFilters.project;
     const dueMatch = matchesDueFilter(card, activeTaskFilters.due);
 
-    return statusMatch && assigneeMatch && projectMatch && dueMatch;
+    // Search filter (if present) - match against card name, description, list name, assignees
+    const query = String(activeTaskFilters.search || '').trim().toLowerCase();
+    let searchMatch = true;
+    if (query) {
+        const haystack = [
+            String(card.name || ''),
+            String(card.desc || ''),
+            String(card.listName || ''),
+            ...(Array.from(extractAssigneeNamesFromCard(card)) || [])
+        ].join(' ').toLowerCase();
+
+        searchMatch = haystack.indexOf(query) !== -1;
+    }
+
+    return statusMatch && assigneeMatch && projectMatch && dueMatch && searchMatch;
 }
 
 function getFilteredLists(lists) {
@@ -626,6 +661,10 @@ function resetAllFilters() {
     setFilterValue('assignee', 'all');
     setFilterValue('project', 'all');
     setFilterValue('due', 'all');
+    // Clear search
+    activeTaskFilters.search = '';
+    const searchInput = document.querySelector('#taskSearchInput');
+    if (searchInput) searchInput.value = '';
     emitHciInteraction('filters_cleared', {
         activeFilters: { ...activeTaskFilters }
     });
@@ -647,6 +686,25 @@ function setupFilterControls() {
     const clearBtn = document.querySelector('#clearFiltersBtn');
     if (clearBtn) {
         clearBtn.addEventListener('click', resetAllFilters);
+    }
+
+    // Search input binding (debounced)
+    const searchInput = document.querySelector('#taskSearchInput');
+    if (searchInput && searchInput.dataset.bound !== 'true') {
+        searchInput.dataset.bound = 'true';
+        let debounceTimer = null;
+        const onSearch = () => {
+            const q = String(searchInput.value || '').trim();
+            activeTaskFilters.search = q;
+            tableViewCurrentPage = 1;
+            refreshBoardViewsWithFilters();
+            emitHciInteraction('search_changed', { query: q });
+        };
+
+        searchInput.addEventListener('input', () => {
+            if (debounceTimer) clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(onSearch, 250);
+        });
     }
 
     updateFilterButtonLabels();
@@ -846,22 +904,10 @@ function formatCheckedByText(info) {
         return '';
     }
 
-    if (!info.checkedAt) {
+    const timestamp = formatChecklistTimestamp(info.checkedAt);
+    if (!timestamp) {
         return `Checked by: ${info.name}`;
     }
-
-    const checkedAt = new Date(info.checkedAt);
-    if (Number.isNaN(checkedAt.getTime())) {
-        return `Checked by: ${info.name}`;
-    }
-
-    const timestamp = checkedAt.toLocaleString('en-US', {
-        month: 'short',
-        day: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
 
     return `Checked by: ${info.name} · ${timestamp}`;
 }

@@ -176,14 +176,16 @@
 	}
 
 	.inv-pill {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: 999px;
-		padding: 4px 12px;
+		display: inline-grid;
+		place-items: center;
+		min-width: 88px;
+		height: 40px;
+		padding: 0 12px;
+		border-radius: 8px;
 		color: #fff;
-		font-size: 0.82rem;
+		font-size: 0.88rem;
 		font-weight: 700;
+		box-sizing: border-box;
 	}
 
 	.inv-pill.good { background: #0b84cf; }

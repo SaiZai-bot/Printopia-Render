@@ -279,6 +279,10 @@
         background: linear-gradient(180deg, #d59312 0%, #c68510 100%);
     }
 
+    .account-role.admin {
+        background: linear-gradient(180deg, #7c3aed 0%, #6d28d9 100%);
+    }
+
     .account-role.user {
         background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
     }
@@ -705,6 +709,7 @@
                             <label for="accountCreateRole">Account Type</label>
                             <select id="accountCreateRole" required>
                                 <option value="user">User</option>
+                                <option value="admin">Admin</option>
                                 <option value="employee">Employee</option>
                             </select>
                         </div>

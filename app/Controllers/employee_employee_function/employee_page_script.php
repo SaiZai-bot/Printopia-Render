@@ -23,6 +23,104 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             tasks: []
         };
 
+        // Employee task list UI state (search + pagination)
+        const employeeTaskUi = {
+            search: '',
+            page: 1,
+            pageSize: 8
+        };
+
+        function getFilteredEmployeeTasks(tasks) {
+            const q = String(employeeTaskUi.search || '').trim().toLowerCase();
+            if (!q) return Array.isArray(tasks) ? tasks : [];
+
+            return (tasks || []).filter(function (task) {
+                const hay = [
+                    String(task.cardName || ''),
+                    String(task.orderRef || ''),
+                    String(task.description || ''),
+                    String(task.listName || ''),
+                    ...(Array.from(extractAssigneeNamesFromCard(task) || []) )
+                ].join(' ').toLowerCase();
+                return hay.indexOf(q) !== -1;
+            });
+        }
+
+        function renderPaginatedTasks(containerId, tasks) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const filtered = getFilteredEmployeeTasks(tasks || []);
+            const total = filtered.length;
+            const pageSize = Number(employeeTaskUi.pageSize) || 8;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (employeeTaskUi.page > totalPages) employeeTaskUi.page = totalPages;
+            const start = (employeeTaskUi.page - 1) * pageSize;
+            const pageItems = filtered.slice(start, start + pageSize);
+
+            // Render items using existing renderTaskItems markup
+            renderTaskItems(containerId, pageItems);
+
+            // Update pagination UI
+            const pageInfo = document.getElementById('employeeTaskPageInfo');
+            if (pageInfo) {
+                pageInfo.textContent = `Page ${employeeTaskUi.page} of ${totalPages} (${total} tasks)`;
+            }
+
+            const prev = document.getElementById('employeeTaskPrev');
+            const next = document.getElementById('employeeTaskNext');
+            if (prev) prev.disabled = employeeTaskUi.page <= 1;
+            if (next) next.disabled = employeeTaskUi.page >= totalPages;
+        }
+
+        function setupEmployeeTaskPaginationBindings() {
+            const prev = document.getElementById('employeeTaskPrev');
+            const next = document.getElementById('employeeTaskNext');
+            const pageSize = document.getElementById('employeeTaskPageSize');
+            const searchInput = document.getElementById('employeeTaskSearchInput');
+
+            if (prev && prev.dataset.bound !== 'true') {
+                prev.dataset.bound = 'true';
+                prev.addEventListener('click', function () {
+                    if (employeeTaskUi.page <= 1) return;
+                    employeeTaskUi.page -= 1;
+                    renderPaginatedTasks('allTaskList', state.tasks);
+                });
+            }
+
+            if (next && next.dataset.bound !== 'true') {
+                next.dataset.bound = 'true';
+                next.addEventListener('click', function () {
+                    employeeTaskUi.page += 1;
+                    renderPaginatedTasks('allTaskList', state.tasks);
+                });
+            }
+
+            if (pageSize && pageSize.dataset.bound !== 'true') {
+                pageSize.dataset.bound = 'true';
+                pageSize.value = String(employeeTaskUi.pageSize);
+                pageSize.addEventListener('change', function () {
+                    const parsed = Number.parseInt(pageSize.value, 10);
+                    employeeTaskUi.pageSize = Number.isFinite(parsed) && parsed > 0 ? parsed : 8;
+                    employeeTaskUi.page = 1;
+                    renderPaginatedTasks('allTaskList', state.tasks);
+                });
+            }
+
+            if (searchInput && searchInput.dataset.bound !== 'true') {
+                searchInput.dataset.bound = 'true';
+                let debounce = null;
+                searchInput.addEventListener('input', function () {
+                    if (debounce) clearTimeout(debounce);
+                    debounce = setTimeout(function () {
+                        employeeTaskUi.search = String(searchInput.value || '').trim();
+                        employeeTaskUi.page = 1;
+                        renderPaginatedTasks('allTaskList', state.tasks);
+                    }, 250);
+                });
+            }
+        }
+
         function normalizeEmployeeName(value) {
             return normalize(value).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
         }
@@ -159,18 +257,28 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             return Array.from(new Set([normalized, firstName]));
         }
 
+        function employeeNamesMatch(leftName, rightName) {
+            const leftVariants = getEmployeeNameVariants(leftName);
+            const rightVariants = getEmployeeNameVariants(rightName);
+
+            return leftVariants.some(function (leftVariant) {
+                const compactLeft = String(leftVariant || '').replace(/\s+/g, '');
+
+                return rightVariants.some(function (rightVariant) {
+                    const compactRight = String(rightVariant || '').replace(/\s+/g, '');
+                    return leftVariant === rightVariant || compactLeft === compactRight || compactLeft.includes(compactRight) || compactRight.includes(compactLeft);
+                });
+            });
+        }
+
         function isChecklistItemAssignedToCurrentEmployee(itemName) {
             const assignees = parseChecklistAssignees(itemName);
             if (!assignees.length) {
                 return false;
             }
 
-            const selectedVariants = getEmployeeNameVariants(state.selectedEmployee);
             return assignees.some(function (assignee) {
-                const assigneeVariants = getEmployeeNameVariants(assignee);
-                return selectedVariants.some(function (variant) {
-                    return assigneeVariants.includes(variant);
-                });
+                return employeeNamesMatch(state.selectedEmployee, assignee);
             });
         }
 
@@ -634,7 +742,9 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             });
 
             const assignedItems = allItems.filter(function (item) {
-                return parseChecklistAssignees(item.name).includes(selected);
+                return parseChecklistAssignees(item.name).some(function (assignee) {
+                    return employeeNamesMatch(selected, assignee);
+                });
             });
 
             if (assignedItems.length) {
@@ -1216,16 +1326,17 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
                 return accumulator;
             }, { total: 0, completed: 0, pending: 0 });
 
-            document.getElementById('taskCount').textContent = String(checklistStats.total);
-            document.getElementById('completedTaskCount').textContent = String(doneTasks.length);
-            document.getElementById('notificationCount').textContent = String(notifications.length);
-            document.getElementById('pendingTaskHeading').textContent = 'Pending Task (' + activeTasks.length + ')';
-            document.getElementById('completedTaskHeading').textContent = 'Completed Task (' + doneTasks.length + ')';
+            // Show pending checklist items as the top counter so checks decrement it immediately
+            document.getElementById('taskCount').textContent = String(checklistStats.pending);
+            // Completed checks count
             document.getElementById('completedTaskCount').textContent = String(checklistStats.completed);
-            document.getElementById('taskCount').textContent = String(checklistStats.total);
+            document.getElementById('notificationCount').textContent = String(notifications.length);
+            // Update headings to reflect item counts
+            document.getElementById('pendingTaskHeading').textContent = 'Pending Items (' + checklistStats.pending + ')';
+            document.getElementById('completedTaskHeading').textContent = 'Completed Items (' + checklistStats.completed + ')';
             renderTaskItems('pendingTaskList', activeTasks.slice(0, 6));
             renderTaskItems('doneTaskList', doneTasks.slice(0, 6));
-            renderTaskItems('allTaskList', state.tasks);
+            renderPaginatedTasks('allTaskList', state.tasks);
             renderNotificationItems(notifications.slice(0, 20));
         }
 
@@ -1515,6 +1626,7 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             setupTaskDetailsOpen();
             void loadEmployeeTasks();
             applyEmployeeRefreshControls();
+            setupEmployeeTaskPaginationBindings();
 
             window.addEventListener('storage', function (event) {
                 if (event.key === CONTROL_SETTINGS_KEY) {

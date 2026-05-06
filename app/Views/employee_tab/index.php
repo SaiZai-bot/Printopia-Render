@@ -1,4 +1,4 @@
-﻿<?php $title = $title ?? 'Printopia - Employee Dashboard'; ?>
+<?php $title = $title ?? 'Printopia - Employee Dashboard'; ?>
 <?= view('include/head_view', ['title' => $title]); ?>
 
     <style>
@@ -283,6 +283,13 @@
             gap: 12px;
         }
 
+        /* Blend task list container into the app and ensure click targets are active */
+        .task-list-container {
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+        }
+
         .task-item {
             border: 1px solid #e8edf7;
             border-radius: 12px;
@@ -307,6 +314,9 @@
             font-family: inherit;
             cursor: pointer;
             color: inherit;
+            pointer-events: auto;
+            position: relative;
+            z-index: 2;
         }
 
         .employee-task-modal {

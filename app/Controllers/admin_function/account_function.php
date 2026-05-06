@@ -145,7 +145,9 @@
                     accounts = result.data.map(user => {
                         // Convert numeric role_id to string role name
                         let roleName = 'user'; // default
-                        if (user.role_id === 2 || user.role_id === '2') {
+                        if (user.role_id === 1 || user.role_id === '1') {
+                            roleName = 'admin';
+                        } else if (user.role_id === 2 || user.role_id === '2') {
                             roleName = 'employee';
                         }
                         
@@ -253,6 +255,16 @@
             }
         };
 
+        const setAccountTypeLocked = (isLocked) => {
+            if (!createRoleInput) {
+                return;
+            }
+
+            createRoleInput.disabled = Boolean(isLocked);
+            createRoleInput.setAttribute('aria-readonly', isLocked ? 'true' : 'false');
+            createRoleInput.title = isLocked ? 'Account type is locked for user accounts' : '';
+        };
+
         const setModalContext = (mode, account = null) => {
             modalMode = mode;
             editAccountId = account ? account.id : null;
@@ -264,7 +276,7 @@
             if (modalSubtitle) {
                 modalSubtitle.textContent = mode === 'edit'
                     ? 'Review the account details below, then update and save changes.'
-                    : 'Choose a user or employee account type before saving.';
+                    : 'Choose a user, admin, or employee account type before saving.';
             }
 
             if (saveBtn) {
@@ -275,6 +287,10 @@
             // Show/hide delete button based on mode
             if (deleteBtn) {
                 deleteBtn.style.display = mode === 'edit' ? '' : 'none';
+            }
+
+            if (mode === 'create') {
+                setAccountTypeLocked(false);
             }
         };
 
@@ -293,6 +309,7 @@
             if (createEmailInput) createEmailInput.value = email;
             if (createPhoneInput) createPhoneInput.value = phone;
             if (createRoleInput) createRoleInput.value = role;  // role is already 'user' or 'employee'
+            setAccountTypeLocked(role === 'user');
 
             // Load employee role fields if employee
             if (employeeRoleSelectInput) {
@@ -368,6 +385,18 @@
             return roleMap[value] || value;
         };
 
+        const maskPersonalValue = () => '*****';
+
+        const maskEmailForList = (email) => {
+            if (!email) return maskPersonalValue();
+            return maskPersonalValue();
+        };
+
+        const maskPhoneForList = (phone) => {
+            if (!phone) return maskPersonalValue();
+            return maskPersonalValue();
+        };
+
         const render = () => {
             const query = (searchInput.value || '').trim().toLowerCase();
             const selectedRole = roleFilter.value;
@@ -429,15 +458,18 @@
             }
 
             listEl.innerHTML = pagedAccounts.map((account) => `
-                <article class="account-item" data-id="${account.id}" data-open-account="${account.id}" tabindex="0" role="button" aria-label="View or edit ${escapeHtml(account.name)}">
+                <article class="account-item" data-id="${account.id}" data-open-account="${account.id}" data-revealed="0" tabindex="0" role="button" aria-label="View or edit ${escapeHtml(account.name)}">
                     <div>
                         <strong>${escapeHtml(account.name)}</strong>
                     </div>
-                    <div class="account-email">${escapeHtml(account.email || '-')}</div>
-                    <div class="account-phone">${escapeHtml(account.phone || '-')}</div>
+                    <div class="account-email">${escapeHtml(maskEmailForList(account.email))}</div>
+                    <div class="account-phone">${escapeHtml(maskPhoneForList(account.phone))}</div>
                     <span class="account-role ${escapeHtml(account.role)}">${escapeHtml(account.role)}</span>
                     <div class="account-last-entered">${escapeHtml(formatDateForDisplay(account.lastEntered || ''))}</div>
-                    <button type="button" class="account-edit-btn" data-edit-id="${account.id}" title="Edit account">✎</button>
+                    <div class="account-actions" style="display:flex;gap:8px;justify-content:flex-end;align-items:center;">
+                        <button type="button" class="account-view-btn" data-view-id="${account.id}" title="View account details">👁</button>
+                        <button type="button" class="account-edit-btn" data-edit-id="${account.id}" title="Edit account">✎</button>
+                    </div>
                 </article>
             `).join('');
         };
@@ -452,6 +484,7 @@
             if (createRoleInput) {
                 createRoleInput.value = 'user';
             }
+            setAccountTypeLocked(false);
             if (employeeRoleSelectInput) {
                 employeeRoleSelectInput.value = '';
             }
@@ -641,6 +674,44 @@
             setViewModalOpen(true);
         };
 
+        const viewAccountFromTarget = (target) => {
+            const button = target.closest('[data-view-id]');
+            if (!button) {
+                return;
+            }
+
+            const accountId = button.getAttribute('data-view-id');
+            const account = accounts.find((item) => String(item.id) === accountId);
+            if (!account) {
+                return;
+            }
+
+            const row = button.closest('.account-item');
+            const emailEl = row?.querySelector('.account-email');
+            const phoneEl = row?.querySelector('.account-phone');
+            if (!row || !emailEl || !phoneEl) {
+                return;
+            }
+
+            const isRevealed = row.dataset.revealed === '1';
+
+            if (isRevealed) {
+                emailEl.textContent = maskEmailForList(account.email);
+                phoneEl.textContent = maskPhoneForList(account.phone);
+                row.dataset.revealed = '0';
+                button.textContent = '👁';
+                button.title = 'View account details';
+                button.setAttribute('aria-label', `View details for ${account.name || 'account'}`);
+            } else {
+                emailEl.textContent = account.email || '-';
+                phoneEl.textContent = account.phone || '-';
+                row.dataset.revealed = '1';
+                button.textContent = '🙈';
+                button.title = 'Hide account details';
+                button.setAttribute('aria-label', `Hide details for ${account.name || 'account'}`);
+            }
+        };
+
         listEl.addEventListener('click', (event) => {
             const target = event.target;
             if (!(target instanceof HTMLElement)) {
@@ -663,6 +734,12 @@
                     fillModal(account);
                     setModalOpen(true);
                 }
+                return;
+            }
+
+            const viewId = target.getAttribute('data-view-id');
+            if (viewId) {
+                viewAccountFromTarget(target);
                 return;
             }
 
