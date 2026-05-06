@@ -1,16 +1,16 @@
 {
-  "_coco-ssd.es2017.esm.min-8E56ZzSi.js": {
-    "file": "assets/coco-ssd.es2017.esm.min-8E56ZzSi.js",
+  "_coco-ssd.es2017.esm.min-DRmCnHBL.js": {
+    "file": "assets/coco-ssd.es2017.esm.min-DRmCnHBL.js",
     "name": "coco-ssd.es2017.esm.min",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_graph_model-CN-Mnlut.js",
+      "_graph_model-DlJesJp0.js",
       "_version-BCijeNz7.js"
     ]
   },
-  "_graph_model-CN-Mnlut.js": {
-    "file": "assets/graph_model-CN-Mnlut.js",
+  "_graph_model-DlJesJp0.js": {
+    "file": "assets/graph_model-DlJesJp0.js",
     "name": "graph_model",
     "imports": [
       "index.html"
@@ -21,36 +21,36 @@
     "name": "version"
   },
   "index.html": {
-    "file": "assets/index-BagTwTJG.js",
+    "file": "assets/index-DvYZcX8U.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "dynamicImports": [
       "node_modules/@tensorflow/tfjs/dist/index.js",
       "node_modules/@tensorflow-models/mobilenet/dist/mobilenet.esm.js",
-      "_coco-ssd.es2017.esm.min-8E56ZzSi.js"
+      "_coco-ssd.es2017.esm.min-DRmCnHBL.js"
     ],
     "css": [
-      "assets/index-0_JEusVr.css"
+      "assets/index-Cbv-bYxv.css"
     ]
   },
   "node_modules/@tensorflow-models/mobilenet/dist/mobilenet.esm.js": {
-    "file": "assets/mobilenet.esm-CNvVg8-j.js",
+    "file": "assets/mobilenet.esm-1kEoxyeQ.js",
     "name": "mobilenet.esm",
     "src": "node_modules/@tensorflow-models/mobilenet/dist/mobilenet.esm.js",
     "isDynamicEntry": true,
     "imports": [
-      "_graph_model-CN-Mnlut.js",
+      "_graph_model-DlJesJp0.js",
       "index.html"
     ]
   },
   "node_modules/@tensorflow/tfjs/dist/index.js": {
-    "file": "assets/index-wTyI1mex.js",
+    "file": "assets/index-Cd9wzABp.js",
     "name": "index",
     "src": "node_modules/@tensorflow/tfjs/dist/index.js",
     "isDynamicEntry": true,
     "imports": [
-      "_graph_model-CN-Mnlut.js",
+      "_graph_model-DlJesJp0.js",
       "_version-BCijeNz7.js",
       "index.html"
     ]

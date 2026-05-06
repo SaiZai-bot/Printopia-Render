@@ -151,7 +151,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     const lastName = (user?.last_name || '').trim();
                     const customerName = [firstName, lastName].filter(Boolean).join(' ') || `Customer #${row.user_id ?? 'N/A'}`;
 
-                    const itemName = row.order_name || row.order_type || `Order #${row.order_id}`;
+                    // Prefer explicit project title when available
+                    const itemName = row.project_title || row.order_name || row.order_type || `Order #${row.order_id}`;
 
                     return {
                         id: `ORD-${String(row.order_id).padStart(4, '0')}`,
@@ -164,13 +165,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         price: formatPrice(row.total_price),
                         status: orderStatus?.order_status_name || 'pending',
                         orderStatusId: Number(row.order_status_id) || null,
-                        orderedDate: formatDate(row.order_date),
+                        // Keep the formatted ordered date and also the raw timestamp for tracking
+                        orderedDate: formatDate(row.order_date || row.created_at),
+                        orderedDateRaw: row.order_date || row.created_at || null,
                         deliveryMethod: row.delivery_method || 'N/A',
                         phone: user?.phone_number || 'No phone provided',
                         address: row.address || 'No address provided',
                         description: row.description || '',
                         files: (row.image_file || '').split(',').map(s => s.trim()).filter(Boolean),
-                        history: [`Order placed - ${formatDate(row.order_date)}`, `Payment status - ${paymentStatus?.payment_status_name || 'Unknown'}`],
+                        history: [`Order placed - ${formatDate(row.order_date || row.created_at)}`, `Payment status - ${paymentStatus?.payment_status_name || 'Unknown'}`],
                         previewLabel: row.description || `Customized ${itemName}`,
                         internalNotes: row.internal_notes || ''
                     };
@@ -368,7 +371,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         const openOrderModal = (order) => {
             activeOrder = order;
-            modalTitle.textContent = `Customize ${order.item}`;
+            modalTitle.textContent = order.item;
             modalOrderId.textContent = `#${order.id}`;
             modalCustomerContact.innerHTML = `<strong>${order.customer}</strong><br>${order.phone}<br>${order.address}`;
 
@@ -377,12 +380,185 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 const statusText = statusObj?.order_status_name || order.status || 'pending';
                 summaryStatus.textContent = statusText;
 
-            summaryDate.textContent = order.orderedDate;
+            // Show placed date (order_date or created_at)
+            summaryDate.textContent = order.orderedDate || (order.orderedDateRaw ? formatDate(order.orderedDateRaw) : 'N/A');
             summaryMethod.textContent = order.deliveryMethod;
             summaryTotal.textContent = order.price;
 
-            submissionList.innerHTML = order.files.map((file) => `<div class="order-file-item">${file}</div>`).join('');
-            previewBox.innerHTML = `<div style="text-align: center; padding: 20px 0;">${order.previewLabel}</div><div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e0e0e0; font-size: 14px; color: #666;"><strong>Description:</strong><br>${order.description || 'No description provided'}</div>`;
+            // Render file submissions as plain filenames (no clickable links)
+            const renderFileName = (f) => {
+                try {
+                    const url = new URL(f);
+                    const parts = url.pathname.split('/').filter(Boolean);
+                    return parts.length ? parts[parts.length - 1] : f;
+                } catch (e) {
+                    const parts = String(f).split('/').filter(Boolean);
+                    return parts.length ? parts[parts.length - 1] : String(f);
+                }
+            };
+            submissionList.innerHTML = order.files.map((file) => `<div class="order-file-item">${renderFileName(file)}</div>`).join('');
+            // Determine preview title and content based on submitted files
+            const previewTitleElem = previewBox.previousElementSibling; // the <h4> element
+            const firstFile = (order.files && order.files.length) ? order.files[0] : null;
+            const isImage = (f) => !!String(f).match(/\.(png|jpe?g|gif|webp|bmp)(\?.*)?$/i);
+            const isJson = (f) => !!String(f).match(/\.json(\?.*)?$/i);
+            const isModel = (f) => !!String(f).match(/\.(glb|gltf|obj|fbx)(\?.*)?$/i);
+
+            // Resolve possibly-relative file paths to an absolute URL under writable/uploads
+            const UPLOADS_BASE = '<?= rtrim(base_url('writable/uploads'), '/') ?>';
+            const resolveFileUrl = (f) => {
+                if (!f) return null;
+                try {
+                    // If it's already an absolute URL, use it
+                    const u = new URL(f);
+                    return u.href;
+                } catch (e) {
+                    // Not an absolute URL — use basename and point to uploads folder
+                    const parts = String(f).split('/').filter(Boolean);
+                    const name = parts.length ? parts[parts.length - 1] : String(f);
+                    return `${UPLOADS_BASE}/${encodeURIComponent(name)}`;
+                }
+            };
+            const resolvedFirstFile = resolveFileUrl(firstFile);
+
+            if (resolvedFirstFile && isJson(resolvedFirstFile)) {
+                // 3D design JSON
+                if (previewTitleElem) previewTitleElem.textContent = '3D Design';
+                // fetch and display a short summary of the JSON
+                fetch(resolvedFirstFile).then(r => r.json()).then(json => {
+                    // Create inline 3D viewer container
+                    const viewerId = `order-design-viewer-${Date.now()}`;
+                    previewBox.innerHTML = `<div style="text-align:center;padding:6px 12px 0;">${order.previewLabel}</div><div id="${viewerId}" style="width:100%;height:360px;border-radius:8px;overflow:hidden;background:#f8fbff;margin-top:8px;border:1px solid #eee"></div><div style="margin-top:12px;padding-top:12px;border-top:1px solid #e0e0e0;font-size:14px;color:#666;"><strong>Description:</strong><br>${order.description || 'No description provided'}</div>`;
+
+                    // Inject a module script that mounts a Three.js viewer using CDN modules
+                    const moduleScript = document.createElement('script');
+                    moduleScript.type = 'module';
+                    moduleScript.innerHTML = `
+                        import * as THREE from 'https://unpkg.com/three@0.158.0/build/three.module.js';
+                        import { GLTFLoader } from 'https://unpkg.com/three@0.158.0/examples/jsm/loaders/GLTFLoader.js';
+                        import { DRACOLoader } from 'https://unpkg.com/three@0.158.0/examples/jsm/loaders/DRACOLoader.js';
+                        import { OrbitControls } from 'https://unpkg.com/three@0.158.0/examples/jsm/controls/OrbitControls.js';
+
+                        (function() {
+                            const container = document.getElementById('${viewerId}');
+                            if (!container) return;
+                            const width = container.clientWidth || 640;
+                            const height = container.clientHeight || 360;
+                            const scene = new THREE.Scene();
+                            scene.background = new THREE.Color(0xf7f8fb);
+                            const camera = new THREE.PerspectiveCamera(50, width / height, 0.01, 2000);
+                            camera.position.set(0,0,3);
+                            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                            renderer.setSize(width, height);
+                            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                            container.appendChild(renderer.domElement);
+                            const controls = new OrbitControls(camera, renderer.domElement);
+                            controls.enableDamping = true;
+                            controls.target.set(0,0,0);
+                            scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.0));
+                            const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(5,10,7); scene.add(dl);
+
+                            const draco = new DRACOLoader();
+                            draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
+                            const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+                            const texLoader = new THREE.TextureLoader();
+
+                            const MODEL_MAP = { mug: '/models/mug.glb', poster: '/models/poster.glb', tote: '/models/Tote-Bag.glb', plaque: '/models/Plaque-D.glb' };
+
+                            const applyTextureToFront = (obj, tex) => {
+                                obj.traverse(c => { if (c.isMesh) {
+                                    const name = (c.name||'').toLowerCase();
+                                    if (name.includes('front') || name.includes('front-view') || name.includes('object_52_3')) {
+                                        try { c.material.map = tex; c.material.needsUpdate = true; } catch(e){}
+                                    }
+                                }});
+                            };
+
+                            const frameObject = (obj) => {
+                                const box = new THREE.Box3().setFromObject(obj);
+                                const size = box.getSize(new THREE.Vector3());
+                                const center = box.getCenter(new THREE.Vector3());
+                                const maxDim = Math.max(size.x, size.y, size.z);
+                                if (maxDim > 0) {
+                                    const fov = camera.fov * (Math.PI/180);
+                                    const camDist = Math.abs(maxDim/(2*Math.tan(fov/2))) * 1.25;
+                                    camera.position.copy(new THREE.Vector3(center.x, center.y, center.z + camDist));
+                                    camera.near = Math.max(0.001, camDist/100);
+                                    camera.far = camDist*100;
+                                    camera.updateProjectionMatrix();
+                                    controls.target.copy(center);
+                                    controls.update();
+                                }
+                            };
+
+                            let currentModel = null;
+                            const loadModel = (modelUrl, textureUrl, color) => {
+                                loader.load(modelUrl, gltf => {
+                                    if (currentModel) scene.remove(currentModel);
+                                    const obj = gltf.scene;
+                                    obj.traverse(c => { if (c.isMesh) c.castShadow = false; });
+                                    scene.add(obj); currentModel = obj;
+                                    if (textureUrl) {
+                                        texLoader.load(textureUrl, tex => { tex.flipY = false; tex.needsUpdate = true; applyTextureToFront(obj, tex); });
+                                    }
+                                    if (color) {
+                                        obj.traverse(c => { if (c.isMesh) { try { c.material.color.set(color) } catch(e){} } });
+                                    }
+                                    frameObject(obj);
+                                }, undefined, err => { console.error('model load failed', err); container.innerHTML = '<div style="padding:16px;text-align:center;color:#666;">Unable to load 3D model.</div>' });
+                            };
+
+                            // Use JSON content from server-side fetch
+                            const design = ${json_encode_placeholder};
+                            let textureUrl = design.texture || design.frontImage || design.image || design.canvasImage || null;
+                            let color = design.color || design.bodyColor || null;
+                            let modelUrl = design.model || MODEL_MAP['${order.category}'] || MODEL_MAP['mug'];
+
+                            // If texture URL is relative, resolve to uploads base
+                            const toAbsolute = (u) => {
+                                if (!u) return null;
+                                try { return new URL(u).href; } catch(e) { return '${UPLOADS_BASE}/' + encodeURIComponent(String(u).split('/').filter(Boolean).pop()); }
+                            };
+                            textureUrl = toAbsolute(textureUrl);
+
+                            loadModel(modelUrl, textureUrl, color);
+
+                            const animate = () => { requestAnimationFrame(animate); renderer.render(scene, camera); };
+                            animate();
+
+                            window.addEventListener('resize', () => {
+                                const W = container.clientWidth; const H = container.clientHeight;
+                                camera.aspect = W/H; camera.updateProjectionMatrix(); renderer.setSize(W,H);
+                            });
+                        })();
+                    `;
+                    // Replace placeholders: insert raw JSON literal and the uploads base URL
+                    try {
+                        moduleScript.innerHTML = moduleScript.innerHTML.replace('${json_encode_placeholder}', JSON.stringify(json)).replace(/\$\{UPLOADS_BASE\}/g, UPLOADS_BASE);
+                    } catch (e) {
+                        // fallback: insert empty design
+                        moduleScript.innerHTML = moduleScript.innerHTML.replace('${json_encode_placeholder}', '{}').replace(/\$\{UPLOADS_BASE\}/g, UPLOADS_BASE);
+                    }
+                    document.body.appendChild(moduleScript);
+                }).catch(() => {
+                    previewBox.innerHTML = `<div style="text-align:center;padding:20px 0;">Unable to load JSON preview.</div><div style="margin-top:12px;padding-top:12px;border-top:1px solid #e0e0e0;font-size:14px;color:#666;"><strong>Description:</strong><br>${order.description || 'No description provided'}</div>`;
+                });
+            } else if (resolvedFirstFile && isImage(resolvedFirstFile)) {
+                if (previewTitleElem) previewTitleElem.textContent = 'File Preview';
+                previewBox.innerHTML = `<div style="text-align:center;padding:8px;"><img src="${resolvedFirstFile}" alt="preview" style="max-width:100%;max-height:320px;border-radius:8px;border:1px solid #eee"/></div><div style="margin-top:12px;padding-top:12px;border-top:1px solid #e0e0e0;font-size:14px;color:#666;"><strong>Description:</strong><br>${order.description || 'No description provided'}</div>`;
+            } else if (firstFile && isModel(firstFile)) {
+                if (previewTitleElem) previewTitleElem.textContent = '3D Design';
+                // For model files, attempt to embed via iframe (may download depending on server)
+                previewBox.innerHTML = `<div style="text-align:center;padding:8px;"><iframe src="${resolvedFirstFile}" style="width:100%;height:360px;border:0;border-radius:8px;"></iframe></div><div style="margin-top:12px;padding-top:12px;border-top:1px solid #e0e0e0;font-size:14px;color:#666;"><strong>Description:</strong><br>${order.description || 'No description provided'}</div>`;
+            } else {
+                if (previewTitleElem) previewTitleElem.textContent = 'File Preview';
+                previewBox.innerHTML = `<div style="text-align:center;padding:20px 0;">${order.previewLabel}</div><div style="margin-top:8px;">${order.files.map(f=>`<div class="order-file-item">${String(f)}</div>`).join('')}</div><div style="margin-top:12px;padding-top:12px;border-top:1px solid #e0e0e0;font-size:14px;color:#666;"><strong>Description:</strong><br>${order.description || 'No description provided'}</div>`;
+            }
+
+            // HTML escape helper
+            function escapeHtml(str) {
+                return String(str).replace(/[&<>"']/g, function(m) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]; });
+            }
             trackingHistory.innerHTML = order.history.map((item) => `<div>- ${item}</div>`).join('');
 
             // Set status dropdown to the order's current status ID

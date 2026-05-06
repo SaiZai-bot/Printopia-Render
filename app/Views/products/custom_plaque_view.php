@@ -1,0 +1,45 @@
+<?php
+$viteManifestPath = ROOTPATH . 'dist/.vite/manifest.json';
+$viteEntry = null;
+
+if (is_file($viteManifestPath)) {
+    $manifest = json_decode(file_get_contents($viteManifestPath), true);
+    $viteEntry = $manifest['src/main.jsx'] ?? $manifest['index.html'] ?? null;
+}
+
+if (!$viteEntry) {
+    $distIndex = ROOTPATH . 'dist/index.html';
+    $distHtml = is_file($distIndex) ? file_get_contents($distIndex) : '';
+    preg_match('/<script[^>]+src="\/printopia\/([^"]+)"/', $distHtml, $scriptMatch);
+    preg_match('/<link[^>]+href="\/printopia\/([^"]+)"/', $distHtml, $styleMatch);
+
+    $viteEntry = [
+        'file' => $scriptMatch[1] ?? null,
+        'css' => isset($styleMatch[1]) ? [$styleMatch[1]] : [],
+    ];
+}
+
+$product_key = $product_key ?? 'plaque';
+$product_title = $product_title ?? 'Custom Plaque';
+?>
+<?= view('include/head_view', ['title' => $title]); ?>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <?php foreach (($viteEntry['css'] ?? []) as $cssFile): ?>
+        <link rel="stylesheet" crossorigin href="<?= base_url('dist/' . ltrim($cssFile, '/')); ?>">
+    <?php endforeach; ?>
+    <style>
+        body { margin: 0; font-family: "Sora", sans-serif; background: linear-gradient(180deg, #f7f8fb 0%, #eef1f8 100%); }
+        .main-content { padding: 40px; }
+    </style>
+    <?= view('include/nav_view', ['activePage' => 'products']); ?>
+
+    <div id="mugdesign" data-product="<?= esc($product_key) ?>" data-product-title="<?= esc($product_title) ?>"></div>
+
+    <?php if (!empty($viteEntry['file'])): ?>
+        <script type="module" src="<?= base_url('dist/' . ltrim($viteEntry['file'], '/')); ?>"></script>
+    <?php endif; ?>
+    <?= view('include/foot_view'); ?>
+<?php
+// custom_plaque_view.php
+?>
