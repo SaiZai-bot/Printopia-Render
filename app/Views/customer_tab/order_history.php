@@ -175,6 +175,51 @@
     .order-pagination button:hover {
         background: #f1f5f9;
     }
+
+    /* Spinner Animation */
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .loader-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.9); /* Slightly more opaque to hide the form */
+        display: none; 
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px;
+        z-index: 9999; /* Higher than form inputs */
+    }
+
+    .modal-content-wrapper {
+        position: relative; /* This is crucial for absolute positioning to work */
+        background: #fff;
+        padding: 30px;
+        border-radius: 16px;
+        width: 450px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    .spinner {
+        width: 40px;
+        height: 40px;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #1e91d6;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 10px;
+    }
+
+    .loading-text {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #1e293b;
+    }
 </style>
 
 <article class="order-history">
@@ -289,12 +334,23 @@
 
 <!-- Modal for Editing (Keep your original script) -->
 <div id="editOrderModal" style="display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); align-items:center; justify-content:center;">
-    <div style="background:#fff; padding:30px; border-radius:16px; width:450px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);">
+    
+    <!-- This wrapper is now the reference for the loader -->
+    <div class="modal-content-wrapper">
+        
+        <!-- The Loader Overlay is now inside the wrapper -->
+        <div id="modalLoader" class="loader-overlay">
+            <div class="spinner"></div>
+            <div class="loading-text">Updating Order...</div>
+        </div>
+
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
             <h4 style="margin:0; color:#1e293b; font-size:1.25rem;">Edit Order</h4>
             <button onclick="closeEditModal()" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:1.2rem;">&times;</button>
         </div>
+
         <form id="editOrderForm">
+            <!-- ... keep your existing form inputs here ... -->
             <input type="hidden" id="edit_order_id" name="order_id">
             <div style="margin-bottom:20px;">
                 <label style="display:block; font-size:0.8rem; font-weight:700; color:#64748b; margin-bottom:8px; text-transform:uppercase;">Project Name</label>
@@ -326,17 +382,40 @@
     function closeEditModal() { modal.style.display = 'none'; }
     document.getElementById('editOrderForm').onsubmit = async function(e) {
         e.preventDefault();
+        
+        // 1. Show the loading overlay
+        const loader = document.getElementById('modalLoader');
+        loader.style.display = 'flex';
+
         const formData = new FormData(this);
-        const response = await fetch('<?= base_url('customer/update_order') ?>', {
-            method: 'POST',
-            body: formData,
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        const res = await response.json();
-        if(res.status === 'success') {
-            location.reload();
-        } else {
-            alert(res.message);
+        const csrfToken = '<?= csrf_hash() ?>';
+        const csrfHeader = '<?= csrf_header() ?>';
+
+        try {
+            const response = await fetch('<?= site_url('customer/update_order') ?>', {
+                method: 'POST',
+                body: formData,
+                headers: { 
+                    'X-Requested-With': 'XMLHttpRequest',
+                    [csrfHeader]: csrfToken
+                }
+            });
+
+            const res = await response.json();
+            
+            if(res.status === 'success') {
+                // No need to hide loader, the page will refresh
+                location.reload();
+            } else {
+                // 2. Hide loader if there is a validation/logic error
+                loader.style.display = 'none';
+                alert(res.message);
+            }
+        } catch (error) {
+            // 3. Hide loader if there is a network error
+            loader.style.display = 'none';
+            console.error('Error:', error);
+            alert('An error occurred while updating the order.');
         }
     };
 

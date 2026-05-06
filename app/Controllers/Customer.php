@@ -130,31 +130,32 @@ class Customer extends BaseController
     }
     
     public function update_order()
-{
-    if (!$this->request->isAJAX()) return redirect()->to('/customer');
+    {
+        if (!$this->request->isAJAX()) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Invalid request']);
+        }
 
-    $db = \Config\Database::connect();
-    $userId = session()->get('user_id');
-    $orderId = $this->request->getPost('order_id');
+        // Instantiating the model exactly as the filename/class is defined
+        $orderModel = new \App\Models\order_model();
+        $userId = session()->get('user_id');
+        $orderId = $this->request->getPost('order_id');
 
-    // Security check: Ensure this order actually belongs to the logged-in user
-    $order = $db->table('order_tbl')
-               ->where(['order_id' => $orderId, 'user_id' => $userId])
-               ->get()->getRow();
+        // Security check
+        $order = $orderModel->where(['order_id' => $orderId, 'user_id' => $userId])->first();
 
-    if (!$order) {
-        return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized or order not found.']);
+        if (!$order) {
+            return $this->response->setJSON(['status' => 'error', 'message' => 'Unauthorized or order not found.']);
+        }
+
+        $data = [
+            'order_name'  => $this->request->getPost('order_name'),
+            'description' => $this->request->getPost('description'),
+        ];
+
+        if ($orderModel->update($orderId, $data)) {
+            return $this->response->setJSON(['status' => 'success', 'message' => 'Order updated!']);
+        }
+
+        return $this->response->setJSON(['status' => 'error', 'message' => 'Update failed.']);
     }
-
-    $data = [
-        'order_name'  => $this->request->getPost('order_name'),
-        'description' => $this->request->getPost('description'),
-    ];
-
-    if ($db->table('order_tbl')->where('order_id', $orderId)->update($data)) {
-        return $this->response->setJSON(['status' => 'success', 'message' => 'Order updated successfully!']);
-    }
-
-    return $this->response->setJSON(['status' => 'error', 'message' => 'Failed to update order.']);
-}
 }

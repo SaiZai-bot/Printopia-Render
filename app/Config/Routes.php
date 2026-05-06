@@ -181,7 +181,8 @@ $routes->group('customer', function($routes) {
     $routes->get('dashboard', 'Customer::index'); // This makes /customer/dashboard work
     $routes->get('my-designs', 'Designs::index');
     $routes->post('update_settings', 'Customer::update_settings');
-});
+    $routes->post('update_order', 'Customer::update_order');
+    });
 
 // Logic routes for the Designs controller
 $routes->group('designs', function($routes) {
