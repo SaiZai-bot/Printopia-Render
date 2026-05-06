@@ -26,6 +26,7 @@ class User_model extends Model {
             u.first_name,
             u.middle_name,
             u.last_name,
+            u.phone_number,
             u.role_id,
             rt.role_type_name
         ')

@@ -230,6 +230,7 @@ class AuthController extends ResourceController
                 'first_name' => $user['first_name'],
                 'middle_name' => $user['middle_name'] ?? '',
                 'last_name' => $user['last_name'],
+                'phone_number' => $user['phone_number'] ?? '',
                 'role_id' => $user['role_id'] ?? NULL,
                 'role_name' => $user['role_type_name'] ?? NULL
             ]
