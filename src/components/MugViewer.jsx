@@ -53,11 +53,20 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
   const configureTextureForPart = (texture, partName) => {
     texture.needsUpdate = true
     texture.flipY = true
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.ClampToEdgeWrapping;
-    texture.offset.x = 1.5;
-    texture.offset.y = -0.25;
-    texture.repeat.set(-1, 1);
+    if (partName === 'bottom') {
+      texture.wrapS = THREE.ClampToEdgeWrapping;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      texture.offset.x = 1.5;
+      texture.offset.y = -0.25;
+      texture.repeat.set(-1, 1);
+    } else {
+      // Keep wrap settings for the body cylinder
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      texture.offset.x = 1.5;
+      texture.offset.y = -0.25;
+      texture.repeat.set(-1, 1);
+    }
   }
 
   const resetPartMaterials = () => {
@@ -115,20 +124,19 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
     const applyPartTexture = (partName, materialSet) => {
       const texture = designTexturesRef.current[partName] || null;
       materialSet.forEach((material) => {
-        if (!material) return;
-        material.map = texture;
-        material.color.set(texture ? '#ffffff' : (partColors?.[partName] || '#ffffff'));
-        material.metalness = 0.0; 
-        material.roughness = 0.3;
-        material.transparent = true; 
-        material.opacity = 1;
-        material.alphaTest = 0.05;
-        material.depthWrite = true;
-        material.needsUpdate = true;
-        // Debug log
-        console.log(`[MugViewer] Applied texture to part '${partName}' on material:`, material.name, 'Texture:', !!texture);
-      });
-    };
+      if (!material) return;
+      material.map = texture;
+      material.color.set(texture ? '#ffffff' : (partColors?.[partName] || '#ffffff'));
+      material.transparent = false;     
+      material.depthWrite = true;   
+      material.side = THREE.DoubleSide;
+      material.alphaTest = 0;
+      material.opacity = 1;
+      material.metalness = 0.0; 
+      material.roughness = 0.3;
+      material.needsUpdate = true;
+  });
+};
 
     applyPartTexture('front', front);
     applyPartTexture('handle', handle);
@@ -178,7 +186,6 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
     // Renderer setup
     const renderer = new THREE.WebGLRenderer({ antialias: true })
     renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight)
-    renderer.shadowMap.enabled = true
     mountRef.current.appendChild(renderer.domElement)
     rendererRef.current = renderer
     console.log('MugViewer: Renderer created and attached')
@@ -197,9 +204,11 @@ export default function MugViewer({ mugColor, designImage, canvases, partColors,
     const ambientLight = new THREE.AmbientLight(0xffffff, 1.2)
     scene.add(ambientLight)
 
+    const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0xe8e8e8, 1.1)
+    scene.add(hemisphereLight)
+
     const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.6)
     directionalLight1.position.set(5, 5, 5)
-    directionalLight1.castShadow = true
     scene.add(directionalLight1)
 
     const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.4)

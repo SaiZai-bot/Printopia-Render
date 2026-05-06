@@ -25,18 +25,26 @@ class AiImage extends ResourceController
             return $this->response->setStatusCode(400)->setJSON(['error' => 'Prompt required']);
         }
         
-        // Call Pollinations AI fallback directly
-        return $this->generateFromPollinations($prompt);
+        $cloudflareResponse = $this->generateFromCloudflare($prompt);
+        if ($cloudflareResponse) {
+            return $cloudflareResponse;
+        }
+
+        $pollinationsResponse = $this->generateFromPollinations($prompt);
+        if ($pollinationsResponse) {
+            return $pollinationsResponse;
+        }
+
+        return $this->response->setStatusCode(500)->setJSON(['error' => 'Image generation failed']);
     }
     
-    private function generateFromPollinations($prompt)
+    private function generateFromCloudflare($prompt)
     {
-        // Use Cloudflare Workers AI with environment variables
         $accountId = env('CLOUDFLARE_ACCOUNT_ID') ?? getenv('CLOUDFLARE_ACCOUNT_ID');
         $apiToken = env('CLOUDFLARE_API_TOKEN') ?? getenv('CLOUDFLARE_API_TOKEN');
         
         if (!$accountId || !$apiToken) {
-            return $this->response->setStatusCode(500)->setJSON(['error' => 'Cloudflare credentials not configured']);
+            return null;
         }
         
         $model = '@cf/stabilityai/stable-diffusion-xl-base-1.0';
@@ -52,6 +60,7 @@ class AiImage extends ResourceController
                 "Authorization: Bearer {$apiToken}"
             ],
             CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_TIMEOUT => 30,
             CURLOPT_CONNECTTIMEOUT => 10
         ]);
@@ -59,10 +68,15 @@ class AiImage extends ResourceController
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE) ?: 'image/png';
+        $curlError = curl_error($ch);
         curl_close($ch);
         
+        if ($response === false || $httpCode >= 400) {
+            error_log('AiImage Cloudflare error: ' . ($curlError ?: 'HTTP ' . $httpCode));
+            return null;
+        }
+
         if ($httpCode === 200 && $response) {
-            // Check if response is JSON with base64 image
             $data = json_decode($response, true);
             if (isset($data['result']['image'])) {
                 $base64Image = $data['result']['image'];
@@ -71,11 +85,45 @@ class AiImage extends ResourceController
                     return $this->response->setContentType('image/png')->setBody($imageData);
                 }
             }
-            // If response is already binary image
             return $this->response->setContentType($contentType)->setBody($response);
         }
         
-        return $this->response->setStatusCode(500)->setJSON(['error' => 'Image generation failed']);
+        return null;
+    }
+
+    private function generateFromPollinations($prompt)
+    {
+        $encodedPrompt = rawurlencode($prompt);
+        $url = "https://image.pollinations.ai/prompt/{$encodedPrompt}?width=1024&height=1024&nologo=true&enhanced=true";
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_HTTPHEADER => [
+                'Accept: image/*'
+            ]
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $contentType = curl_getinfo($ch, CURLINFO_CONTENT_TYPE) ?: 'image/png';
+        $curlError = curl_error($ch);
+        curl_close($ch);
+
+        if ($response === false || $httpCode >= 400) {
+            error_log('AiImage Pollinations error: ' . ($curlError ?: 'HTTP ' . $httpCode));
+            return null;
+        }
+
+        if ($httpCode === 200 && $response) {
+            return $this->response->setContentType($contentType)->setBody($response);
+        }
+
+        return null;
     }
 }
 

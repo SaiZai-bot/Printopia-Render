@@ -3,8 +3,11 @@ import ReactDOM from 'react-dom/client'
 import Studio from './pages/Studio'
 import './index.css'
 
-ReactDOM.createRoot(document.getElementById('mugdesign')).render(
+const mountNode = document.getElementById('mugdesign')
+const productKey = mountNode?.dataset?.product || 'mug'
+
+ReactDOM.createRoot(mountNode).render(
   <React.StrictMode>
-    <Studio />
+    <Studio productKey={productKey} />
   </React.StrictMode>,
 )

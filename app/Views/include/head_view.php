@@ -10,8 +10,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@18.3.5/build/css/intlTelInput.css">
     <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@18.3.5/build/js/intlTelInput.min.js"></script>
 
-    <link rel="stylesheet" href="<?= base_url('/public/css/auth.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('/public/css/login.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('public/css/login.css') ?>">
     
     <style>
         :root {

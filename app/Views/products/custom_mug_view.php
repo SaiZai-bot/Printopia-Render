@@ -73,7 +73,7 @@ if (!$viteEntry) {
     </style>
     <?= view('include/nav_view', ['activePage' => 'products']); ?>
 
-    <div id="mugdesign"></div>
+    <div id="mugdesign" data-product="mug"></div>
   
     <?php if (!empty($viteEntry['file'])): ?>
         <script type="module" src="<?= base_url('dist/' . ltrim($viteEntry['file'], '/')); ?>"></script>
