@@ -178,6 +178,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Store for later use after DOM is ready
                 window.__orderStatusRows = orderStatusRows;
+                // If server returned no orders, attempt a direct Supabase fallback (uses anon key from env)
+                if (!orders.length) {
+                    try {
+                        const { data: sbOrders, error: sbError } = await supabaseClient
+                            .from('orders')
+                            .select('*')
+                            .order('created_at', { ascending: false })
+                            .limit(20);
+                        if (!sbError && Array.isArray(sbOrders) && sbOrders.length) {
+                            console.log('Loaded orders from Supabase fallback', sbOrders.length);
+                            orders = sbOrders.map((row) => {
+                                const userId = row.user_id || row.user || null;
+                                const firstName = (row.first_name || row.customer_first_name || '').trim();
+                                const lastName = (row.last_name || row.customer_last_name || '').trim();
+                                const customerName = [firstName, lastName].filter(Boolean).join(' ') || row.customer_name || `Customer #${userId ?? 'N/A'}`;
+                                const itemName = row.order_name || row.project_title || row.project_type || `Order #${row.id || row.order_id || ''}`;
+                                const created = row.created_at || row.order_date || null;
+                                return {
+                                    id: `ORD-${String(row.id || row.order_id || '').padStart(4, '0')}`,
+                                    rawOrderId: Number(row.id || row.order_id) || null,
+                                    sourceTable: 'orders',
+                                    item: itemName,
+                                    category: inferCategory(row.order_type || itemName),
+                                    customer: customerName,
+                                    specs: `${row.material_type || 'Material not set'}, ${row.quantity || 0} pcs`,
+                                    price: formatPrice(row.total_amount ?? row.total_price ?? row.total),
+                                    status: (row.status || 'pending'),
+                                    orderStatusId: Number(row.order_status_id) || null,
+                                    orderedDate: formatDate(created),
+                                    deliveryMethod: row.delivery_method || row.delivery || 'N/A',
+                                    phone: row.phone_number || row.phone || 'No phone provided',
+                                    address: row.address || 'No address provided',
+                                    description: row.description || row.project_title || '',
+                                    files: (row.files || row.image_file || '').toString().split(',').map(s => s.trim()).filter(Boolean),
+                                    history: [`Order placed - ${formatDate(created)}`],
+                                    previewLabel: row.description || row.project_title || itemName,
+                                    internalNotes: row.internal_notes || ''
+                                };
+                            });
+                        }
+                    } catch (e) {
+                        console.error('Supabase fallback fetch failed', e);
+                    }
+                }
             }
         } catch (err) {
             console.error('Failed to load orders from server', err);

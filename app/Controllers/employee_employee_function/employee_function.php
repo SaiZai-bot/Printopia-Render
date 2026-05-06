@@ -154,18 +154,28 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             return Array.from(new Set([normalized, firstName]));
         }
 
+        function employeeNamesMatch(leftName, rightName) {
+            const leftVariants = getEmployeeNameVariants(leftName);
+            const rightVariants = getEmployeeNameVariants(rightName);
+
+            return leftVariants.some(function (leftVariant) {
+                const compactLeft = String(leftVariant || '').replace(/\s+/g, '');
+
+                return rightVariants.some(function (rightVariant) {
+                    const compactRight = String(rightVariant || '').replace(/\s+/g, '');
+                    return leftVariant === rightVariant || compactLeft === compactRight || compactLeft.includes(compactRight) || compactRight.includes(compactLeft);
+                });
+            });
+        }
+
         function isChecklistItemAssignedToCurrentEmployee(itemName) {
             const assignees = parseChecklistAssignees(itemName);
             if (!assignees.length) {
                 return false;
             }
 
-            const selectedVariants = getEmployeeNameVariants(state.selectedEmployee);
             return assignees.some(function (assignee) {
-                const assigneeVariants = getEmployeeNameVariants(assignee);
-                return selectedVariants.some(function (variant) {
-                    return assigneeVariants.includes(variant);
-                });
+                return employeeNamesMatch(state.selectedEmployee, assignee);
             });
         }
 
@@ -380,7 +390,9 @@ const TRELLO_PROXY_URL = <?= json_encode(base_url('trello-task/proxy')); ?>;
             });
 
             const assignedItems = allItems.filter(function (item) {
-                return parseChecklistAssignees(item.name).includes(selected);
+                return parseChecklistAssignees(item.name).some(function (assignee) {
+                    return employeeNamesMatch(selected, assignee);
+                });
             });
 
             if (assignedItems.length) {

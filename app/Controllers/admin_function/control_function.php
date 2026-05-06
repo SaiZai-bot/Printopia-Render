@@ -25,8 +25,7 @@
             { key: 'inventory-management', label: 'Inventory Management' },
             { key: 'account-management', label: 'Account Management' },
             { key: 'task-management', label: 'Task Management' },
-            { key: 'discount-management', label: 'Discount' },
-            { key: 'control-management', label: 'Control Management' }
+            { key: 'discount-management', label: 'Discount' }
         ];
 
         const employeeConfig = [
@@ -143,7 +142,11 @@
                 });
 
                 return {
-                    adminSections: { ...defaults.adminSections, ...(raw.adminSections || {}) },
+                    adminSections: {
+                        ...defaults.adminSections,
+                        ...(raw.adminSections || {}),
+                        'control-management': true,
+                    },
                     adminEmployeeAccess: mergedEmployeeAccess,
                     employeeTabs: { ...defaults.employeeTabs, ...(raw.employeeTabs || {}) },
                     generalSettings: { ...defaults.generalSettings, ...(raw.generalSettings || {}) },

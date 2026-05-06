@@ -399,7 +399,7 @@
                     <li><a href="#" data-section="account-management">Account Management</a></li>
                     <li><a href="#" data-section="task-management">Task Management</a></li>
                     <li><a href="#" data-section="discount-management">Discount</a></li>
-                    <li><a href="#" data-section="control-management">Control Management</a></li>
+                    <li><a href="#" data-section="control-management">Settings</a></li>
                 </ul>
             </aside>
 
@@ -762,6 +762,21 @@
             const activeSectionKey = 'adminActiveSection';
             const controlSettingsKey = 'printopiaControlSettingsV1';
             let dashboardSummaryReceived = false;
+            const dashboardLoadState = {
+                summary: false,
+                orders: false,
+                customers: false,
+            };
+
+            const markDashboardReady = (key) => {
+                if (Object.prototype.hasOwnProperty.call(dashboardLoadState, key)) {
+                    dashboardLoadState[key] = true;
+                }
+
+                if (dashboardLoadState.summary && dashboardLoadState.orders && dashboardLoadState.customers) {
+                    setDashboardLoading(false);
+                }
+            };
 
             const setDashboardLoading = (isLoading, text) => {
                 if (!dashboardLoadingOverlay) {
@@ -842,6 +857,7 @@
                         adminSections: {
                             ...defaultControlSettings.adminSections,
                             ...(raw.adminSections || {}),
+                            'control-management': true,
                         },
                         adminEmployeeAccess: Object.keys(defaultControlSettings.adminEmployeeAccess).reduce((acc, sectionKey) => {
                             acc[sectionKey] = {
@@ -863,14 +879,6 @@
             const applyControlSettings = () => {
                 const settings = loadControlSettings();
                 const sectionStates = settings.adminSections || {};
-
-                if (currentViewerRole === 'admin') {
-                    links.forEach((link) => {
-                        link.parentElement.style.display = '';
-                    });
-
-                    return;
-                }
 
                 Object.entries(sectionStates).forEach(([sectionId, isEnabled]) => {
                     const link = document.querySelector(`.menu a[data-section="${sectionId}"]`);
@@ -1007,7 +1015,7 @@
                 }
 
                 dashboardSummaryReceived = true;
-                setDashboardLoading(false);
+                markDashboardReady('summary');
                 updateOrderStatusBreakdown(data.payload || {});
                 emitHciInteraction('status_breakdown_updated', {
                     sourceBoard: data.payload?.boardName || 'Unknown',
@@ -1020,7 +1028,7 @@
             // Fallback: avoid blocking the dashboard forever if summary is delayed.
             setTimeout(() => {
                 if (!dashboardSummaryReceived) {
-                    setDashboardLoading(false);
+                    markDashboardReady('summary');
                 }
             }, 4500);
 
@@ -1029,6 +1037,147 @@
                 taskSummaryLoader.src = taskSummaryLoader.dataset.src;
                 emitHciInteraction('summary_loader_started', { section: 'task-management' });
             }
+
+            // Fetch orders for dashboard (stats, recent orders, status breakdown)
+            (async function loadDashboardOrders(){
+                try{
+                    const resp = await fetch('<?= base_url('api/admin/orders') ?>', { headers: { Accept: 'application/json' }, credentials: 'include' });
+                    const payload = await resp.json();
+                    if (!payload || !payload.success) return;
+
+                    const orders = Array.isArray(payload.orders) ? payload.orders : [];
+                    const orderStatusRows = Array.isArray(payload.order_status_rows) ? payload.order_status_rows : [];
+                    const users = Array.isArray(payload.users) ? payload.users : [];
+                    const userMap = new Map(users.map(u => [(u.user_id ?? u.id ?? u.userId ?? u.id), u]));
+
+                    // Update Orders stat
+                    const ordersStat = document.querySelector('.stats article.stat strong');
+                    if (ordersStat) ordersStat.textContent = String(orders.length || 0);
+
+                    // Render recent orders with client-side pagination (8 per page)
+                    const recentContainer = document.querySelector('.recent-orders-shell .table-body');
+                    const recentShell = document.querySelector('.recent-orders-shell');
+                    const pageSize = 8;
+                    let currentPage = 1;
+
+                    const renderRecentPage = (page) => {
+                        if (!recentContainer) return;
+                        if (!orders.length) {
+                            recentContainer.innerHTML = 'No orders yet.';
+                            // remove pagination if exists
+                            const oldPag = recentShell.querySelector('.recent-orders-pagination');
+                            if (oldPag) oldPag.remove();
+                            return;
+                        }
+
+                        const totalPages = Math.max(1, Math.ceil(orders.length / pageSize));
+                        currentPage = Math.min(Math.max(1, page || 1), totalPages);
+                        const start = (currentPage - 1) * pageSize;
+                        const pageRows = orders.slice(start, start + pageSize);
+
+                        const rows = pageRows.map(o => {
+                            const id = o.order_id ?? o.id ?? '';
+                            const uid = o.user_id ?? o.user ?? o.userId ?? null;
+                            let customer = '';
+                            const user = uid ? userMap.get(uid) : null;
+                            if (user) {
+                                const fn = (user.first_name || user.firstname || user.first || '').trim();
+                                const ln = (user.last_name || user.lastname || user.last || '').trim();
+                                customer = [fn, ln].filter(Boolean).join(' ');
+                            }
+                            if (!customer) {
+                                customer = (o.customer_name || o.customer || (uid ? 'Customer #' + uid : ''));
+                            }
+                            const status = o.order_status_name || o.status || 'pending';
+                            const total = o.total_price ?? o.total_amount ?? o.total ?? '-';
+                            const created = o.order_date || o.created_at || '';
+                            const createdStr = created ? (new Date(created)).toLocaleString() : '';
+                            return `<div class="table-row" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:10px 12px;border-bottom:1px solid #eef3fb;color:#2a3150;font-weight:600;font-size:0.95rem;"><span>${escapeHtml(String(id))}</span><span>${escapeHtml(String(customer))}</span><span>${escapeHtml(String(status))}</span><span>${escapeHtml(String(total))}</span><span>${escapeHtml(createdStr)}</span></div>`;
+                        }).join('');
+
+                        recentContainer.style.display = 'block';
+                        recentContainer.style.placeItems = 'start';
+                        recentContainer.innerHTML = rows;
+
+                        // render pagination controls
+                        let pag = recentShell.querySelector('.recent-orders-pagination');
+                        if (!pag) {
+                            pag = document.createElement('div');
+                            pag.className = 'recent-orders-pagination';
+                            pag.style.display = 'flex';
+                            pag.style.justifyContent = 'flex-end';
+                            pag.style.padding = '10px 12px';
+                            pag.style.background = '#f9fbff';
+                            recentShell.appendChild(pag);
+                        }
+
+                        pag.innerHTML = '';
+                        const prev = document.createElement('button');
+                        prev.type = 'button';
+                        prev.textContent = 'Prev';
+                        prev.disabled = currentPage <= 1;
+                        prev.className = 'btn-pag prev';
+                        prev.style.marginRight = '8px';
+                        prev.addEventListener('click', () => renderRecentPage(currentPage - 1));
+
+                        const next = document.createElement('button');
+                        next.type = 'button';
+                        next.textContent = 'Next';
+                        next.disabled = currentPage >= totalPages;
+                        next.className = 'btn-pag next';
+                        next.style.marginLeft = '8px';
+                        next.addEventListener('click', () => renderRecentPage(currentPage + 1));
+
+                        const info = document.createElement('span');
+                        info.textContent = `Page ${currentPage} of ${totalPages}`;
+                        info.style.alignSelf = 'center';
+                        info.style.marginLeft = '8px';
+
+                        pag.appendChild(prev);
+                        pag.appendChild(info);
+                        pag.appendChild(next);
+                    };
+
+                    // initial render
+                    renderRecentPage(1);
+
+                    // Update status breakdown from server summary if provided, otherwise derive from orders
+                    let summary = payload.summary || null;
+                    if (!summary) {
+                        const counts = { pending:0, processing:0, completed:0, cancelled:0 };
+                        orders.forEach(o=>{ const s = (o.order_status_name||o.status||'pending').toLowerCase(); if (counts[s]!==undefined) counts[s]++; });
+                        const total = orders.length || 1;
+                        summary = { counts, percentages: { pending: Math.round((counts.pending/total)*100), processing: Math.round((counts.processing/total)*100), completed: Math.round((counts.completed/total)*100), cancelled: Math.round((counts.cancelled/total)*100) }, total };
+                    }
+
+                    updateOrderStatusBreakdown({ counts: summary.counts, percentages: summary.percentages, total: summary.total });
+                    markDashboardReady('orders');
+                }catch(err){
+                    console.error('Failed loading dashboard orders', err);
+                    markDashboardReady('orders');
+                }
+
+                function escapeHtml(str){
+                    return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+                }
+            })();
+
+            // Fetch customer count for dashboard
+            (async function loadCustomerCount(){
+                try{
+                    const resp = await fetch('<?= base_url('admin/account/list') ?>', { headers: { Accept: 'application/json' }, credentials: 'include' });
+                    if (!resp.ok) return;
+                    const payload = await resp.json();
+                    if (!payload || !payload.success) return;
+                    const users = Array.isArray(payload.data) ? payload.data : [];
+                    const customerStatEl = document.querySelectorAll('.stats article.stat strong')[1];
+                    if (customerStatEl) customerStatEl.textContent = String(users.length || 0);
+                }catch(err){
+                    console.error('Failed loading customer count', err);
+                } finally {
+                    markDashboardReady('customers');
+                }
+            })();
 
             links.forEach(link => {
                 link.addEventListener('click', (event) => {

@@ -1,4 +1,4 @@
-﻿<?php $title = $title ?? 'Printopia - Employee Dashboard'; ?>
+<?php $title = $title ?? 'Printopia - Employee Dashboard'; ?>
 <?php $employeeName = $employeeName ?? (session()->get('user_name') ?? 'Employee User'); ?>
 <?php $employeeRole = $employeeRole ?? (session()->get('role_name') ?? 'Employee'); ?>
 <?= view('include/head_view', ['title' => $title]); ?>
@@ -285,6 +285,13 @@
             gap: 12px;
         }
 
+        /* Make task container blend with surrounding UI and ensure clickability */
+        .task-list-container {
+            background: transparent;
+            border: none;
+            padding: 0;
+        }
+
         .task-item {
             border: 1px solid #e8edf7;
             border-radius: 12px;
@@ -309,6 +316,9 @@
             font-family: inherit;
             cursor: pointer;
             color: inherit;
+            pointer-events: auto;
+            position: relative;
+            z-index: 2;
         }
 
         .employee-task-modal {
